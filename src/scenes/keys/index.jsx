@@ -1,0 +1,428 @@
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router";
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  IconButton,
+  MenuItem,
+  Switch,
+  Tab,
+  Tabs,
+  TextField,
+  Tooltip,
+  Typography,
+  useTheme,
+} from "@mui/material";
+import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
+import LoginOutlinedIcon from "@mui/icons-material/LoginOutlined";
+import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
+import OpenInNewOutlinedIcon from "@mui/icons-material/OpenInNewOutlined";
+import Header from "../../components/Header";
+import StatBox from "../../components/StatBox";
+import PageTip from "../../components/PageTip";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import { DataGrid } from "../../components/DataGrid";
+import { DeployChip } from "../../components/Chips";
+import { tokens, PANEL } from "../../theme";
+import { useAuth } from "../../auth/AuthContext";
+import { useVehicles } from "../../data/VehiclesContext";
+import { formatDateTime } from "../../utils/vehicle";
+import { gridSx } from "../../utils/gridSx";
+import { KEY_CATEGORIES } from "../../../shared/keys.js";
+import { keyRows } from "./keyData";
+import { CategoryChip, KeyStateChip } from "./KeyChips";
+
+const ACTION_LABEL = {
+  "key-out": "Key out",
+  "key-in": "Key in",
+  "daily-check": "Daily check",
+  "confirm-all": "Confirmed all",
+  "slot-edit": "Slot edited",
+};
+const sameDay = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
+const sum = (rows) => rows.reduce((n, r) => n + r.keys, 0);
+
+export default function KeyPress() {
+  const theme = useTheme();
+  const colors = tokens(theme.palette.mode);
+  const navigate = useNavigate();
+  const { isAdmin } = useAuth();
+  const { keys, vehicles, deployOf, loading, moveKey, confirmKeys, checkKeys, editKeySlot } = useVehicles();
+  const [tab, setTab] = useState("outstanding");
+  const [press, setPress] = useState("ALL");
+  const [category, setCategory] = useState("ALL");
+  const [moving, setMoving] = useState(null); // row to book in / out
+  const [checking, setChecking] = useState(false);
+  const [confirmingAll, setConfirmingAll] = useState(false);
+  const [editing, setEditing] = useState(null); // { press, slot, mid, type, keys, fuelTag }
+
+  const all = useMemo(
+    () => keyRows({ presses: keys.presses, state: keys.state, vehicles, deployOf }),
+    [keys.presses, keys.state, vehicles, deployOf]
+  );
+  const inPress = all.filter((r) => press === "ALL" || r.pressId === press);
+  const rows = inPress.filter((r) => category === "ALL" || (r.recorded === "out" ? r.recordedCategory : r.category) === category);
+
+  const totalKeys = sum(all);
+  const outRows = all.filter((r) => r.recorded === "out");
+  const keysOut = sum(outRows);
+  const keysIn = totalKeys - keysOut;
+  const outstanding = all.filter((r) => r.outstanding);
+  const checkedToday = sameDay(keys.check?.at);
+
+  const pickTab = (t) => () => setTab((cur) => (cur === t ? cur : t));
+
+  // ---------------------------------------------------------------- columns
+  const base = [
+    { field: "press", headerName: "Key press", width: 150, valueGetter: (v, r) => r.press.replace("KHATIB ", "") },
+    { field: "slot", headerName: "Slot", width: 70, type: "number", align: "left", headerAlign: "left" },
+    { field: "mid", headerName: "MID", width: 90 },
+    { field: "type", headerName: "Vehicle type", flex: 1, minWidth: 170 },
+    { field: "keys", headerName: "Keys", width: 70, type: "number", align: "left", headerAlign: "left" },
+  ];
+  const statusCol = {
+    field: "status",
+    headerName: "Manage Vehicles",
+    width: 140,
+    sortable: false,
+    renderCell: ({ row }) => (row.vehicle ? <DeployChip vehicle={row.vehicle} /> : <Typography variant="caption">not in fleet</Typography>),
+  };
+  const bookBtn = (row) => {
+    const to = row.outstanding ? row.expected : row.recorded === "out" ? "in" : "out";
+    return (
+      <Button
+        size="small"
+        variant={row.outstanding ? "contained" : "outlined"}
+        color={to === "out" ? "warning" : "success"}
+        startIcon={to === "out" ? <LogoutOutlinedIcon /> : <LoginOutlinedIcon />}
+        onClick={() => setMoving({ ...row, to })}
+      >
+        Book {to}
+      </Button>
+    );
+  };
+  const columns = {
+    outstanding: [
+      ...base,
+      statusCol,
+      {
+        field: "should",
+        headerName: "Key should be",
+        width: 170,
+        sortable: false,
+        renderCell: ({ row }) => (
+          <Box sx={{ display: "flex", gap: 0.5 }}>
+            <KeyStateChip state={row.expected} />
+            <CategoryChip category={row.category} />
+          </Box>
+        ),
+      },
+      { field: "recorded", headerName: "Key press says", width: 130, renderCell: ({ row }) => <KeyStateChip state={row.recorded} /> },
+      { field: "reason", headerName: "Remark", flex: 1, minWidth: 160 },
+      { field: "act", headerName: "", width: 230, sortable: false, renderCell: ({ row }) => (
+        <Box sx={{ display: "flex", gap: 0.5 }}>
+          {bookBtn(row)}
+          <Tooltip title="Check it in Manage Vehicles">
+            <IconButton size="small" onClick={() => openVehicle(row.mid)}>
+              <OpenInNewOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </Box>
+      ) },
+    ],
+    out: [
+      ...base,
+      { field: "recordedCategory", headerName: "Out for", width: 110, renderCell: ({ row }) => <CategoryChip category={row.recordedCategory} /> },
+      { field: "recordedReason", headerName: "Remark", flex: 1, minWidth: 160 },
+      { field: "at", headerName: "Out since", width: 170, valueFormatter: (v) => (v ? formatDateTime(v) : "") },
+      { field: "by", headerName: "By", width: 120 },
+      statusCol,
+      { field: "act", headerName: "", width: 120, sortable: false, renderCell: ({ row }) => bookBtn(row) },
+    ],
+    slots: [
+      ...base,
+      { field: "fuelTag", headerName: "Fuel tag", width: 80, valueFormatter: (v) => (v ? "YES" : "NO") },
+      { field: "recorded", headerName: "Key", width: 100, renderCell: ({ row }) => <KeyStateChip state={row.recorded} /> },
+      { field: "cat", headerName: "Out for", width: 110, sortable: false, renderCell: ({ row }) => <CategoryChip category={row.recorded === "out" ? row.recordedCategory : null} /> },
+      { field: "remark", headerName: "Remark", flex: 1, minWidth: 140, valueGetter: (v, r) => (r.recorded === "out" ? r.recordedReason : r.reason) },
+      statusCol,
+      ...(isAdmin
+        ? [{ field: "edit", headerName: "", width: 60, sortable: false, renderCell: ({ row }) => (
+            <IconButton size="small" aria-label={`Edit slot ${row.slot}`} onClick={() => setEditing({ press: row.pressId, slot: row.slot, mid: row.mid, type: row.type, keys: row.keys, fuelTag: row.fuelTag })}>
+              <EditOutlinedIcon fontSize="small" />
+            </IconButton>
+          ) }]
+        : []),
+    ],
+    history: [
+      { field: "at", headerName: "When", width: 170, valueFormatter: (v) => formatDateTime(v) },
+      { field: "by", headerName: "By", width: 130 },
+      { field: "action", headerName: "What", width: 130, valueFormatter: (v) => ACTION_LABEL[v] ?? v },
+      { field: "mid", headerName: "MID", width: 90 },
+      { field: "where", headerName: "Key press / slot", width: 170, valueGetter: (v, r) => (r.press ? `${r.press.replace("KHATIB ", "")} · No. ${r.slot}` : "") },
+      { field: "category", headerName: "Out for", width: 110, renderCell: ({ row }) => <CategoryChip category={row.category} /> },
+      { field: "detail", headerName: "Remark / note", flex: 1, minWidth: 220, valueGetter: (v, r) =>
+          [r.reason, r.note, r.action === "daily-check" ? `${r.count} outstanding at the time` : "", r.action === "confirm-all" ? `${r.count} vehicle(s)` : ""].filter(Boolean).join(" · ") },
+    ],
+  };
+  const tableRows = {
+    outstanding: rows.filter((r) => r.outstanding),
+    out: rows.filter((r) => r.recorded === "out"),
+    slots: rows,
+    history: [...keys.history].reverse().filter((h) => press === "ALL" || h.press === keys.presses.find((p) => p.id === press)?.name),
+  };
+
+  // Manage Vehicles opens with that MID in the filter (its filters are remembered)
+  const openVehicle = (mid) => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("argus.filters.vehicles") || "{}");
+      localStorage.setItem("argus.filters.vehicles", JSON.stringify({ ...saved, mid, availability: "ALL", type: "ALL", reason: "ALL", blocked: "ALL" }));
+    } catch {
+      /* ignore */
+    }
+    window.dispatchEvent(new CustomEvent("argus-filters-vehicles"));
+    navigate("/");
+  };
+
+  if (!loading && keys.presses.length === 0) {
+    return (
+      <Box sx={{ m: { xs: "12px", sm: "20px" } }}>
+        <Header title="KEY PRESS" subtitle="Key in / key out, checked against Manage Vehicles" />
+        <Alert severity="info">This node has no key press set up yet.</Alert>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ m: { xs: "12px", sm: "20px" } }}>
+      <Header title="KEY PRESS" subtitle="KTN EKMS · key in / key out, checked against Manage Vehicles" />
+
+      <Box sx={{ mb: 2 }}>
+        <PageTip id="keypress">
+          Every day: make sure <b>Outstanding</b> is 0. A vehicle on DUTY, ICT or WORKSHOP should have its key <b>out</b>; every
+          other vehicle's key should be <b>in</b>. Then press <b>Mark today&rsquo;s check done</b>.
+        </PageTip>
+      </Box>
+
+      {/* TOTALS: key in = total keys - key out */}
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: "16px", mb: "16px" }}>
+        <StatBox label="Total keys" value={totalKeys} hint={`${all.length} vehicles in ${keys.presses.length} key presses`} tone="total" />
+        <StatBox label="Key in" value={keysIn} hint="total keys - key out" tone="available" />
+        <StatBox label="Key out" value={keysOut} hint={`${outRows.length} vehicle(s)`} tone="deployed" active={tab === "out"} onClick={pickTab("out")} />
+        <StatBox label="Outstanding" value={outstanding.length} hint="key press ≠ Manage Vehicles" tone="unavailable" active={tab === "outstanding"} onClick={pickTab("outstanding")} />
+      </Box>
+
+      {/* THE 4 KEY PRESSES */}
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: `repeat(${Math.max(keys.presses.length, 1)}, 1fr)` }, gap: "12px", mb: "16px" }}>
+        {keys.presses.map((p) => {
+          const r = all.filter((x) => x.pressId === p.id);
+          const out = r.filter((x) => x.recorded === "out");
+          const bad = r.filter((x) => x.outstanding).length;
+          const on = press === p.id;
+          return (
+            <Box
+              key={p.id}
+              role="button"
+              tabIndex={0}
+              aria-pressed={on}
+              onClick={() => setPress(on ? "ALL" : p.id)}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setPress(on ? "ALL" : p.id)}
+              sx={{ ...PANEL, p: 1.75, cursor: "pointer", borderColor: on ? "secondary.main" : undefined, boxShadow: on ? `0 0 0 2px ${theme.palette.secondary.main}` : undefined }}
+            >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
+                <KeyOutlinedIcon fontSize="small" sx={{ color: "secondary.main" }} />
+                <Typography sx={{ fontWeight: 800 }}>{p.name.replace("KHATIB ", "")}</Typography>
+              </Box>
+              <Typography variant="h4" sx={{ fontWeight: 800 }}>
+                {sum(r) - sum(out)}
+                <Typography component="span" sx={{ color: colors.grey[300], fontWeight: 500 }}> / {sum(r)} keys in</Typography>
+              </Typography>
+              <Typography variant="body2" sx={{ color: colors.grey[300] }}>
+                {r.length} vehicles · {out.length} out{bad ? ` · ` : ""}
+                {bad > 0 && <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}>{bad} outstanding</Box>}
+              </Typography>
+            </Box>
+          );
+        })}
+      </Box>
+
+      {/* DUTY / ICT / WORKSHOP: keys out, by reason */}
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: "12px", mb: "16px" }}>
+        {KEY_CATEGORIES.map((c) => {
+          const r = outRows.filter((x) => x.recordedCategory === c && (press === "ALL" || x.pressId === press));
+          const on = category === c;
+          const tone = { DUTY: "deployed", ICT: "tasking", WORKSHOP: "unavailable" }[c];
+          return (
+            <StatBox key={c} label={c} value={sum(r)} hint={`${r.length} vehicle(s) · keys out`} tone={tone} active={on} onClick={() => setCategory(on ? "ALL" : c)} />
+          );
+        })}
+      </Box>
+
+      {/* DAILY CHECK */}
+      <Box sx={{ ...PANEL, p: 2, mb: 2, display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+        <FactCheckOutlinedIcon sx={{ color: checkedToday ? "success.main" : "warning.main" }} />
+        <Box sx={{ flex: 1, minWidth: 220 }}>
+          <Typography sx={{ fontWeight: 700 }}>
+            {checkedToday ? `Today's check done by ${keys.check.by} at ${formatDateTime(keys.check.at)}` : "Today's check isn't done yet"}
+          </Typography>
+          <Typography variant="body2" sx={{ color: colors.grey[300] }}>
+            {outstanding.length
+              ? `${outstanding.length} vehicle(s) don't match Manage Vehicles - book their keys or fix their status first.`
+              : "Every key matches Manage Vehicles."}
+          </Typography>
+        </Box>
+        {isAdmin && outstanding.length > 0 && (
+          <Button variant="outlined" color="inherit" onClick={() => setConfirmingAll(true)}>
+            Set all keys from Manage Vehicles
+          </Button>
+        )}
+        <Button variant="contained" color="secondary" startIcon={<FactCheckOutlinedIcon />} onClick={() => setChecking(true)}>
+          Mark today&rsquo;s check done
+        </Button>
+      </Box>
+
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
+        <Tabs value={tab} onChange={(e, v) => setTab(v)} textColor="secondary" indicatorColor="secondary" variant="scrollable" scrollButtons="auto">
+          <Tab value="outstanding" label={`Outstanding (${tableRows.outstanding.length})`} />
+          <Tab value="out" label={`Keys out (${tableRows.out.length})`} />
+          <Tab value="slots" label={`All slots (${tableRows.slots.length})`} />
+          <Tab value="history" label="History" />
+        </Tabs>
+        {isAdmin && tab === "slots" && (
+          <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => setEditing({ press: keys.presses[0]?.id, slot: 1, mid: "", type: "", keys: 1, fuelTag: true, fresh: true })}>
+            Edit a slot
+          </Button>
+        )}
+      </Box>
+
+      <Box sx={{ height: { xs: "70vh", md: "calc(100vh - 40px)" }, mt: 1, ...gridSx(colors) }}>
+        <DataGrid
+          rows={tableRows[tab]}
+          columns={columns[tab]}
+          loading={loading}
+          getRowId={(r) => r.id}
+          density="compact"
+          disableRowSelectionOnClick
+          initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
+          pageSizeOptions={[25, 50, 100]}
+          localeText={{ noRowsLabel: tab === "outstanding" ? "Nothing outstanding - every key matches Manage Vehicles." : "Nothing here." }}
+        />
+      </Box>
+
+      {/* book one key in / out */}
+      <ConfirmDialog
+        open={!!moving}
+        title={moving ? `Book key ${moving.to.toUpperCase()}: ${moving.mid}` : ""}
+        confirmLabel={moving ? `Key ${moving.to}` : ""}
+        confirmColor={moving?.to === "out" ? "warning" : "success"}
+        message={
+          moving
+            ? `${moving.press} · Slot No. ${moving.slot} · ${moving.type} · ${moving.keys} key(s).` +
+              (moving.to === "out"
+                ? ` Out for ${moving.category ?? "-"}${moving.reason ? ` (${moving.reason})` : ""}.`
+                : " Back in the key press.")
+            : ""
+        }
+        onConfirm={() =>
+          moveKey({ mid: moving.mid, to: moving.to, category: moving.to === "out" ? moving.category : null, reason: moving.to === "out" ? moving.reason : "" })
+        }
+        onClose={() => setMoving(null)}
+      />
+
+      <ConfirmDialog
+        open={checking}
+        title="Today's key check"
+        confirmLabel="Check done"
+        confirmColor="secondary"
+        message={
+          outstanding.length
+            ? `${outstanding.length} vehicle(s) still don't match Manage Vehicles. They'll be recorded as outstanding in the history. Mark the check done anyway?`
+            : `All ${totalKeys} keys match Manage Vehicles (${keysIn} in, ${keysOut} out). Record today's check?`
+        }
+        onConfirm={() => checkKeys(outstanding.length)}
+        onClose={() => setChecking(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmingAll}
+        title="Set all keys from Manage Vehicles?"
+        confirmLabel={`Set ${outstanding.length} key(s)`}
+        confirmColor="secondary"
+        message={`For first-time setup: the ${outstanding.length} outstanding vehicle(s) are recorded with their key where Manage Vehicles says it should be (out for DUTY / ICT / WORKSHOP, otherwise in). Only do this after checking the key press itself.`}
+        onConfirm={() => confirmKeys(outstanding.map((r) => ({ mid: r.mid, to: r.expected, category: r.category, reason: r.reason })), "Set from Manage Vehicles")}
+        onClose={() => setConfirmingAll(false)}
+      />
+
+      {editing && <SlotDialog value={editing} presses={keys.presses} onClose={() => setEditing(null)} onSave={editKeySlot} />}
+    </Box>
+  );
+}
+
+// Admin: change what's in one slot (or empty it)
+function SlotDialog({ value, presses, onClose, onSave }) {
+  const [v, setV] = useState(value);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
+  // picking another slot loads what's in it
+  const load = (pressId, slot) => {
+    const s = presses.find((p) => p.id === pressId)?.slots.find((x) => x.slot === Number(slot));
+    setV({ ...v, press: pressId, slot, mid: s?.mid ?? "", type: s?.type ?? "", keys: s?.keys ?? 1, fuelTag: s?.fuelTag ?? true });
+  };
+  const save = async (empty) => {
+    setBusy(true);
+    setError("");
+    try {
+      await onSave({ ...v, slot: Number(v.slot), keys: Number(v.keys), mid: empty ? "" : v.mid.trim() });
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} maxWidth="xs" fullWidth>
+      <DialogTitle>Edit key press slot</DialogTitle>
+      <DialogContent sx={{ display: "grid", gap: 2, pt: "8px !important" }}>
+        <Box sx={{ display: "flex", gap: 1 }}>
+          <TextField select size="small" label="Key press" value={v.press} onChange={(e) => load(e.target.value, v.slot)} sx={{ flex: 1 }}>
+            {presses.map((p) => (
+              <MenuItem key={p.id} value={p.id}>
+                {p.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField size="small" type="number" label="Slot No." value={v.slot} onChange={(e) => load(v.press, e.target.value)} sx={{ width: 110 }} inputProps={{ min: 1, max: 84 }} />
+        </Box>
+        <TextField size="small" label="Vehicle (MID)" value={v.mid} onChange={set("mid")} />
+        <TextField size="small" label="Type of vehicle" value={v.type} onChange={set("type")} />
+        <TextField size="small" type="number" label="No. of keys" value={v.keys} onChange={set("keys")} inputProps={{ min: 1, max: 20 }} />
+        <FormControlLabel control={<Switch checked={!!v.fuelTag} onChange={(e) => setV({ ...v, fuelTag: e.target.checked })} />} label="Fuel tag" />
+        <Typography variant="caption" sx={{ opacity: 0.7 }}>
+          Every change is recorded in the key press history.
+        </Typography>
+        {error && <Alert severity="error">{error}</Alert>}
+      </DialogContent>
+      <DialogActions>
+        <Button color="error" onClick={() => save(true)} disabled={busy}>
+          Empty slot
+        </Button>
+        <Box sx={{ flex: 1 }} />
+        <Button onClick={onClose} disabled={busy}>
+          Cancel
+        </Button>
+        <Button variant="contained" color="secondary" onClick={() => save(false)} disabled={busy || !v.mid.trim()}>
+          Save
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

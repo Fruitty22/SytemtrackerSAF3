@@ -6,6 +6,8 @@ import { deployability } from "../../shared/deployability.js";
 import { eventsByVehicleOn, isoDate } from "../../shared/schedule.js";
 import { applyCriteria } from "../../shared/criteria.js";
 
+const EMPTY_KEYS = { presses: [], state: {}, history: [], check: null };
+
 // Holds the vehicles this account can see (all of them for an administrator)
 // and, for an administrator, the list of accounts. Every change goes to the
 // server first, then the list here is updated with what the server saved.
@@ -21,6 +23,8 @@ export function VehiclesProvider({ children }) {
   const [criteria, setCriteria] = useState([]); // [{ name, category }] - see shared/criteria.js
   const [valueMeanings, setValueMeanings] = useState({}); // { "GOOD": "Y", "X": "" } - see shared/values.js
   const [today, setToday] = useState(() => isoDate());
+  // key press (EKMS): { presses, state: { mid: { state, category, reason, at, by } }, history, check }
+  const [keys, setKeys] = useState(EMPTY_KEYS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -73,6 +77,7 @@ export function VehiclesProvider({ children }) {
       setUsers(all.users);
       setDisregards(all.disregards);
       setDisregardsUpdated(all.updated ?? {});
+      setKeys(all.keys ?? EMPTY_KEYS);
     } catch (err) {
       if (mine !== latest.current) return;
       if (err.status === 401) return; // logged out: nothing to retry
@@ -102,6 +107,7 @@ export function VehiclesProvider({ children }) {
       setVehicles([]);
       setUsers([]);
       setEvents([]);
+      setKeys(EMPTY_KEYS);
     }
   }, [user, refresh]);
 
@@ -153,14 +159,44 @@ export function VehiclesProvider({ children }) {
     [upsert]
   );
 
+  // Something may need to ask before a vehicle change is saved (the key press
+  // asks whether the key was booked in / out). guard(before, patch) answers
+  // null (just save), "cancel" (don't save) or { after(saved) } (save, then this).
+  const saveGuard = useRef(null);
+  const setSaveGuard = useCallback((fn) => (saveGuard.current = fn), []);
+  const vehiclesRef = useRef(vehicles);
+  vehiclesRef.current = vehicles;
+
   const updateVehicle = useCallback(
     async (id, patch) => {
+      const before = vehiclesRef.current.find((v) => v.id === id);
+      const decision = saveGuard.current && before ? await saveGuard.current(before, patch) : null;
+      if (decision === "cancel") {
+        const err = new Error("Not saved - cancelled.");
+        err.cancelled = true;
+        throw err;
+      }
       const { vehicle } = await api(`/vehicles/${id}`, { method: "PATCH", body: patch });
       upsert(vehicle);
+      if (decision?.after) await decision.after(vehicle);
       return vehicle;
     },
     [upsert]
   );
+
+  // ---- key press
+  const keyCall = useCallback(
+    async (path, body, method = "POST") => {
+      const result = await api(path, { method, body });
+      await refreshRef.current?.({ quiet: true });
+      return result;
+    },
+    []
+  );
+  const moveKey = useCallback((body) => keyCall("/keys/move", body), [keyCall]);
+  const confirmKeys = useCallback((items, note) => keyCall("/keys/confirm", { items, note }), [keyCall]);
+  const checkKeys = useCallback((outstanding, note) => keyCall("/keys/check", { outstanding, note }), [keyCall]);
+  const editKeySlot = useCallback((body) => keyCall("/keys/slot", body, "PUT"), [keyCall]);
 
   const deleteVehicle = useCallback(async (id) => {
     await api(`/vehicles/${id}`, { method: "DELETE" });
@@ -254,6 +290,11 @@ export function VehiclesProvider({ children }) {
     (vehicle) => deployMap.get(vehicle.id) ?? deployability(vehicle, disregards, todayEvents.get(vehicle.id) ?? []),
     [deployMap, disregards, todayEvents]
   );
+  // the same, for a vehicle as it WOULD be (not cached - e.g. before a change is saved)
+  const deployPreview = useCallback(
+    (vehicle) => deployability(vehicle, disregards, todayEvents.get(vehicle.id) ?? []),
+    [disregards, todayEvents]
+  );
 
   // suggested types = the defaults + every type already in use
   const vehicleTypes = useMemo(
@@ -292,8 +333,15 @@ export function VehiclesProvider({ children }) {
       importVehicles,
       assignVehicles,
       deleteVehicles,
+      keys,
+      moveKey,
+      confirmKeys,
+      checkKeys,
+      editKeySlot,
+      setSaveGuard,
+      deployPreview,
     }),
-    [vehicles, users, upsertUser, vehicleTypes, disregards, disregardsUpdated, saveDisregards, criteria, saveCriteria, valueMeanings, deployOf, events, today, createEvent, updateEvent, deleteEvent, loading, slow, error, refresh, createVehicle, updateVehicle, deleteVehicle, importVehicles, assignVehicles, deleteVehicles]
+    [keys, moveKey, confirmKeys, checkKeys, editKeySlot, setSaveGuard, deployPreview, vehicles, users, upsertUser, vehicleTypes, disregards, disregardsUpdated, saveDisregards, criteria, saveCriteria, valueMeanings, deployOf, events, today, createEvent, updateEvent, deleteEvent, loading, slow, error, refresh, createVehicle, updateVehicle, deleteVehicle, importVehicles, assignVehicles, deleteVehicles]
   );
 
   return <VehiclesContext.Provider value={value}>{children}</VehiclesContext.Provider>;

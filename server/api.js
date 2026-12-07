@@ -1,3 +1,4 @@
+import { KTN_KEY_PRESSES } from "./keypress-ktn.js";
 // The fleet API: accounts, sign up / log in, and vehicles.
 //
 // createApi() returns a plain Node request handler (req, res, next). It is
@@ -207,6 +208,11 @@ export function createApi({ store = createStore() } = {}) {
     // worksheets renamed in the app (old name key -> current name), so a
     // workbook that still uses the old tab name keeps matching
     D.sheetRenames ??= {};
+    // key presses (EKMS): the slots, where each key is, and every booking / edit / daily check
+    D.keyPresses ??= node === "ktn" ? structuredClone(KTN_KEY_PRESSES) : [];
+    D.keys ??= {}; // mid -> { state: "in"|"out", category, reason, at, by }
+    D.keyHistory ??= []; // newest last
+    D.keyCheck ??= null; // { at, by, outstanding }
     let addedDefaults = false;
     for (const [type, fields] of Object.entries(DEFAULT_DISREGARDS)) {
       if (!(type in D.disregards)) {
@@ -357,6 +363,19 @@ export function createApi({ store = createStore() } = {}) {
       });
       return moved;
     }
+
+    // The key press slot a vehicle's key lives in: { press, slot, type, keys } or null
+    const keySlot = (mid) => {
+      for (const p of D.keyPresses ?? []) {
+        const s = p.slots.find((x) => x.mid === String(mid));
+        if (s) return { press: p.name, slot: s.slot, type: s.type, keys: s.keys };
+      }
+      return null;
+    };
+    const keyLog = (entry) => {
+      D.keyHistory.push({ id: crypto.randomUUID(), ...entry });
+      if (D.keyHistory.length > 3000) D.keyHistory = D.keyHistory.slice(-3000);
+    };
 
     // A worksheet name as the app knows it now (follows renames)
     const currentSheet = (name) => {
@@ -1073,6 +1092,70 @@ export function createApi({ store = createStore() } = {}) {
         };
       }),
 
+      // ---------------- key press (EKMS): key in / key out, daily check, slot edits
+      route("POST", "/api/keys/move", "user", ({ user, body }) => {
+        const mid = text(body.mid, 20);
+        const slot = keySlot(mid) ?? fail(404, `${mid} isn't in a key press.`);
+        const to = body.to === "out" ? "out" : body.to === "in" ? "in" : fail(400, "Key in or key out?");
+        const category = to === "out" ? text(body.category, 20) || null : null;
+        const reason = to === "out" ? text(body.reason, 200) : "";
+        const at = now();
+        D.keys[mid] = { state: to, category, reason, at, by: user.name };
+        keyLog({ at, by: user.name, action: to === "out" ? "key-out" : "key-in", mid, type: slot.type, press: slot.press, slot: slot.slot, keys: slot.keys, category, reason, note: text(body.note, 300) });
+        db.save();
+        return { ok: true, key: D.keys[mid] };
+      }),
+
+      // everything matched: confirm each vehicle's key where ARGUS says it should be
+      // body: { items: [{ mid, to, category, reason }], note }
+      route("POST", "/api/keys/confirm", "user", ({ user, body }) => {
+        const items = Array.isArray(body.items) ? body.items.slice(0, 1000) : fail(400, "Nothing to confirm.");
+        const at = now();
+        let n = 0;
+        for (const it of items) {
+          const mid = text(it.mid, 20);
+          const slot = keySlot(mid);
+          if (!slot) continue;
+          const to = it.to === "out" ? "out" : "in";
+          D.keys[mid] = { state: to, category: to === "out" ? text(it.category, 20) || null : null, reason: to === "out" ? text(it.reason, 200) : "", at, by: user.name };
+          n += 1;
+        }
+        keyLog({ at, by: user.name, action: "confirm-all", count: n, note: text(body.note, 300) });
+        db.save();
+        return { ok: true, count: n };
+      }),
+
+      route("POST", "/api/keys/check", "user", ({ user, body }) => {
+        const at = now();
+        D.keyCheck = { at, by: user.name, outstanding: Number(body.outstanding) || 0 };
+        keyLog({ at, by: user.name, action: "daily-check", count: D.keyCheck.outstanding, note: text(body.note, 300) });
+        db.save();
+        return { ok: true, check: D.keyCheck };
+      }),
+
+      // Admin: change one slot (vehicle, type, number of keys, fuel tag) or empty it
+      route("PUT", "/api/keys/slot", "admin", ({ user, body }) => {
+        const press = D.keyPresses.find((p) => p.id === body.press) ?? fail(404, "Unknown key press.");
+        const no = Number(body.slot);
+        if (!Number.isInteger(no) || no < 1 || no > (press.size || 84)) fail(400, "Slot number out of range.");
+        const mid = text(body.mid, 20);
+        if (mid) {
+          const other = keySlot(mid);
+          if (other && !(other.press === press.name && other.slot === no)) fail(409, `${mid} is already in ${other.press} No. ${other.slot}.`);
+        }
+        const before = press.slots.find((s) => s.slot === no);
+        press.slots = press.slots.filter((s) => s.slot !== no);
+        const after = mid
+          ? { slot: no, mid, type: text(body.type, 60).toUpperCase(), keys: Math.max(1, Math.min(20, Number(body.keys) || 1)), fuelTag: body.fuelTag !== false }
+          : null;
+        if (after) press.slots.push(after);
+        press.slots.sort((a, b) => a.slot - b.slot);
+        const show = (x) => (x ? `${x.mid} ${x.type} (${x.keys} key${x.keys > 1 ? "s" : ""}${x.fuelTag ? ", fuel tag" : ""})` : "empty");
+        keyLog({ at: now(), by: user.name, action: "slot-edit", mid: after?.mid || before?.mid || "", press: press.name, slot: no, note: `${show(before)} -> ${show(after)}` });
+        db.save();
+        return { ok: true, presses: D.keyPresses };
+      }),
+
       // ---------------- disregards: fields NOT counted for a vehicle type
       route("GET", "/api/disregards", "user", () => ({
         disregards: D.disregards,
@@ -1452,6 +1535,7 @@ export function createApi({ store = createStore() } = {}) {
           criteria: D.criteria,
           valueMeanings: D.valueMeanings,
           events: D.events.filter((e) => canSeeEvent(user, e)).map((e) => publicEvent(user, e)),
+          keys: { presses: D.keyPresses, state: D.keys, history: D.keyHistory.slice(-400), check: D.keyCheck },
         };
         const hash = crypto.createHash("sha1").update(JSON.stringify(data)).digest("base64url").slice(0, 20);
         const since = typeof query?.get === "function" ? query.get("since") : query?.since;

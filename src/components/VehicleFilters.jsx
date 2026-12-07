@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Box, Button, ListSubheader, MenuItem, TextField } from "@mui/material";
 import { useVehicles } from "../data/VehiclesContext";
 import { DEPLOY_LABELS } from "../../shared/config.js";
@@ -27,6 +27,18 @@ export function useSavedFilters(page) {
       return value;
     });
   };
+  // another page can open this one with filters set (e.g. Key Press -> "check in Manage Vehicles")
+  useEffect(() => {
+    const reload = () => {
+      try {
+        setFilters({ ...EMPTY_FILTERS, ...JSON.parse(localStorage.getItem(key) || "{}") });
+      } catch {
+        /* ignore */
+      }
+    };
+    window.addEventListener(`argus-filters-${page}`, reload);
+    return () => window.removeEventListener(`argus-filters-${page}`, reload);
+  }, [key, page]);
   return [filters, save];
 }
 

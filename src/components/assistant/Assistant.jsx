@@ -160,7 +160,7 @@ const ActionCard = ({ action, onConfirm, onCancel }) => {
 const Assistant = () => {
   const theme = useTheme();
   const { user, node } = useAuth();
-  const { refresh } = useVehicles();
+  const { refresh, updateVehicle } = useVehicles();
   const { pathname } = useLocation();
   const phone = useMediaQuery("(max-width:600px)");
   const [open, setOpen] = useState(false);
@@ -243,7 +243,9 @@ const Assistant = () => {
     if (!ok) return setAction(msgIndex, action.id, { state: "failed", error: "This kind of change isn't allowed from the chat." });
     setAction(msgIndex, action.id, { state: "saving" });
     try {
-      await api(action.request.path, { method: action.request.method, body: action.request.body });
+      const vehicleId = action.request.method === "PATCH" && action.request.path.match(/^\/vehicles\/([\w-]+)$/)?.[1];
+      if (vehicleId) await updateVehicle(vehicleId, action.request.body);
+      else await api(action.request.path, { method: action.request.method, body: action.request.body });
       setAction(msgIndex, action.id, { state: "saved" });
       return true;
     } catch (err) {

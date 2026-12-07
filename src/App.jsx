@@ -18,6 +18,8 @@ import CommanderDashboard from "./scenes/commander-dashboard";
 import Disregards from "./scenes/disregards";
 import Tasking from "./scenes/tasking";
 import Criteria from "./scenes/criteria";
+import KeyPress from "./scenes/keys";
+import KeyGuard from "./components/KeyGuard";
 import Assistant from "./components/assistant/Assistant";
 import NodeTransition from "./components/NodeTransition";
 import SlowNotice from "./components/SlowNotice";
@@ -36,6 +38,7 @@ const pages = {
   "manage-disregards": <Disregards />,
   tasking: <Tasking />,
   "manage-criteria": <Criteria />,
+  "key-press": <KeyPress />,
 };
 
 // FAST PAGE SWITCHING
@@ -113,6 +116,7 @@ function App() {
         </main>
         {/* the AI assistant: a chat button on every page */}
         <Assistant key={`assistant-${node?.key}-${user.id}`} />
+        <KeyGuard />
       </div>
     );
   }

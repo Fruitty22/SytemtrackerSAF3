@@ -13,6 +13,7 @@ import SpaceDashboardOutlinedIcon from "@mui/icons-material/SpaceDashboardOutlin
 import RuleOutlinedIcon from "@mui/icons-material/RuleOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
+import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
 
 const EVERYONE = ["admin", "commander"];
 const ADMIN = ["admin"];
@@ -60,6 +61,13 @@ export const navSections = [
         to: "/edit-blocked",
         icon: BlockOutlinedIcon,
         roles: EVERYONE,
+      },
+      {
+        key: "key-press",
+        title: "Key Press",
+        to: "/key-press",
+        icon: KeyOutlinedIcon,
+        roles: EVERYONE, // key in / key out, checked against Manage Vehicles
       },
       {
         key: "commander-dashboard",
