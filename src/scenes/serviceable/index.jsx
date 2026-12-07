@@ -164,6 +164,19 @@ const Serviceable = () => {
   const { isAdmin } = useAuth();
   const { vehicles, loading, error, deployOf } = useVehicles();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // the stat boxes double as Availability buttons: the box for the chosen
+  // availability glows ("Not available" lights DEPLOYED and UNAVAILABLE);
+  // click a box to show only those vehicles, click it again (or Vehicles) for all
+  const pick = (status) => {
+    const current = filters.availability;
+    const active =
+      status !== "ALL" && (current === status || (current === "NOT" && status !== "available"));
+    return {
+      active,
+      onClick: () =>
+        setFilters((f) => ({ ...f, availability: status === "ALL" || f.availability === status ? "ALL" : status })),
+    };
+  };
   const [viewing, setViewing] = useState(null);
 
   const deferredFilters = useDeferredValue(filters);
@@ -218,10 +231,10 @@ const Serviceable = () => {
 
       {/* COUNTS FOR THE WHOLE FLEET (not changed by the filters) */}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: "16px", mb: "16px" }}>
-        <StatBox label="Vehicles" value={vehicles.length} tone="total" />
-        <StatBox label={DEPLOY_LABELS.yes} value={count("available")} tone="available" />
-        <StatBox label={DEPLOY_LABELS.deployed} value={count("deployed")} tone="deployed" />
-        <StatBox label={DEPLOY_LABELS.no} value={count("unavailable")} tone="unavailable" />
+        <StatBox label="Vehicles" value={vehicles.length} tone="total" {...pick("ALL")} />
+        <StatBox label={DEPLOY_LABELS.yes} value={count("available")} tone="available" {...pick("available")} />
+        <StatBox label={DEPLOY_LABELS.deployed} value={count("deployed")} tone="deployed" {...pick("deployed")} />
+        <StatBox label={DEPLOY_LABELS.no} value={count("unavailable")} tone="unavailable" {...pick("unavailable")} />
       </Box>
 
       <Box sx={{ mb: "12px" }}>

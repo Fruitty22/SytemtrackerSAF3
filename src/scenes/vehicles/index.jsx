@@ -96,6 +96,21 @@ const Vehicles = () => {
   const { openCreate, openEdit, openDelete, dialogs } = useVehicleDialogs();
 
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // the stat boxes double as Availability buttons: the box for the chosen
+  // availability glows ("Not available" lights DEPLOYED and UNAVAILABLE);
+  // click a box to show only those vehicles, click it again (or Vehicles) for all
+  const pick = (status) => {
+    const current = filters.availability;
+    const active =
+      status !== "ALL" && (current === status || (current === "NOT" && status !== "available"));
+    return {
+      active,
+      onClick: () => {
+        setFilters((f) => ({ ...f, availability: status === "ALL" || f.availability === status ? "ALL" : status }));
+        clearSelection(); // like changing the filter: ticked rows may no longer be shown
+      },
+    };
+  };
   const [view, setViewState] = useState(readView);
   const [detail, setDetail] = useState(null); // vehicle details dialog
   const setView = (v) => {
@@ -254,10 +269,10 @@ const Vehicles = () => {
 
       {/* SUMMARY */}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: "16px", mb: "20px" }}>
-        <StatBox label="Vehicles" value={stats.total} tone="total" />
-        <StatBox label={DEPLOY_LABELS.yes} value={stats.available} tone="available" />
-        <StatBox label={DEPLOY_LABELS.deployed} value={stats.deployed} tone="deployed" />
-        <StatBox label={DEPLOY_LABELS.no} value={stats.unavailable} tone="unavailable" />
+        <StatBox label="Vehicles" value={stats.total} tone="total" {...pick("ALL")} />
+        <StatBox label={DEPLOY_LABELS.yes} value={stats.available} tone="available" {...pick("available")} />
+        <StatBox label={DEPLOY_LABELS.deployed} value={stats.deployed} tone="deployed" {...pick("deployed")} />
+        <StatBox label={DEPLOY_LABELS.no} value={stats.unavailable} tone="unavailable" {...pick("unavailable")} />
         <StatBox label="Blocked" value={stats.blocked} tone="blocked" />
         <StatBox label="Need maintenance (item N)" value={stats.issues} tone="maintenance" />
       </Box>
