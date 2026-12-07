@@ -372,6 +372,10 @@ export function createApi({ store = createStore() } = {}) {
       }
       return null;
     };
+    // the key press (EKMS) is KHATIB's only
+    const keyPressNode = () => {
+      if (node !== "ktn") fail(404, "The key press is only for the KHATIB node.");
+    };
     const keyLog = (entry) => {
       D.keyHistory.push({ id: crypto.randomUUID(), ...entry });
       if (D.keyHistory.length > 3000) D.keyHistory = D.keyHistory.slice(-3000);
@@ -1094,6 +1098,7 @@ export function createApi({ store = createStore() } = {}) {
 
       // ---------------- key press (EKMS): key in / key out, daily check, slot edits
       route("POST", "/api/keys/move", "user", ({ user, body }) => {
+        keyPressNode();
         const mid = text(body.mid, 20);
         const slot = keySlot(mid) ?? fail(404, `${mid} isn't in a key press.`);
         const to = body.to === "out" ? "out" : body.to === "in" ? "in" : fail(400, "Key in or key out?");
@@ -1112,6 +1117,7 @@ export function createApi({ store = createStore() } = {}) {
       // everything matched: confirm each vehicle's key where ARGUS says it should be
       // body: { items: [{ mid, to, category, reason }], note }
       route("POST", "/api/keys/confirm", "user", ({ user, body }) => {
+        keyPressNode();
         const items = Array.isArray(body.items) ? body.items.slice(0, 1000) : fail(400, "Nothing to confirm.");
         const at = now();
         let n = 0;
@@ -1137,6 +1143,7 @@ export function createApi({ store = createStore() } = {}) {
       }),
 
       route("POST", "/api/keys/check", "user", ({ user, body }) => {
+        keyPressNode();
         const at = now();
         D.keyCheck = { at, by: user.name, outstanding: Number(body.outstanding) || 0 };
         keyLog({ at, by: user.name, action: "daily-check", count: D.keyCheck.outstanding, note: text(body.note, 300) });
@@ -1146,6 +1153,7 @@ export function createApi({ store = createStore() } = {}) {
 
       // Admin: change one slot (vehicle, type, number of keys, fuel tag) or empty it
       route("PUT", "/api/keys/slot", "admin", ({ user, body }) => {
+        keyPressNode();
         const press = D.keyPresses.find((p) => p.id === body.press) ?? fail(404, "Unknown key press.");
         const no = Number(body.slot);
         if (!Number.isInteger(no) || no < 1 || no > (press.size || 84)) fail(400, "Slot number out of range.");
@@ -1546,7 +1554,10 @@ export function createApi({ store = createStore() } = {}) {
           criteria: D.criteria,
           valueMeanings: D.valueMeanings,
           events: D.events.filter((e) => canSeeEvent(user, e)).map((e) => publicEvent(user, e)),
-          keys: { presses: D.keyPresses, state: D.keys, history: D.keyHistory.slice(-400), check: D.keyCheck },
+          keys:
+            node === "ktn"
+              ? { presses: D.keyPresses, state: D.keys, history: D.keyHistory.slice(-400), check: D.keyCheck }
+              : { presses: [], state: {}, history: [], check: null },
         };
         const hash = crypto.createHash("sha1").update(JSON.stringify(data)).digest("base64url").slice(0, 20);
         const since = typeof query?.get === "function" ? query.get("since") : query?.since;
