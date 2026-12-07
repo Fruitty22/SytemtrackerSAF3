@@ -57,19 +57,20 @@ export default function KeyPress() {
   const colors = tokens(theme.palette.mode);
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
-  const { keys, vehicles, deployOf, loading, moveKey, confirmKeys, checkKeys, editKeySlot } = useVehicles();
+  const { keys, vehicles, deployOf, events, today, loading, moveKey, confirmKeys, checkKeys, editKeySlot } = useVehicles();
   const [tab, setTab] = useState("outstanding");
   const [press, setPress] = useState("ALL");
   const [category, setCategory] = useState("ALL");
   const [search, setSearch] = useState("");
-  const [moving, setMoving] = useState(null); // row to book in / out
+  const [moving, setMoving] = useState(null); // row to key in
+  const [keyingOut, setKeyingOut] = useState(null); // row to key out (purpose + remarks)
   const [checking, setChecking] = useState(false);
   const [confirmingAll, setConfirmingAll] = useState(false);
   const [editing, setEditing] = useState(null); // { press, slot, mid, type, keys, fuelTag }
 
   const all = useMemo(
-    () => keyRows({ presses: keys.presses, state: keys.state, vehicles, deployOf }),
-    [keys.presses, keys.state, vehicles, deployOf]
+    () => keyRows({ presses: keys.presses, state: keys.state, vehicles, deployOf, events, today }),
+    [keys.presses, keys.state, vehicles, deployOf, events, today]
   );
   const inPress = all.filter((r) => press === "ALL" || r.pressId === press);
   // search: MID, type, remarks, reason, key press or slot ("31 62", "camp_31", "headlight")
@@ -113,7 +114,7 @@ export default function KeyPress() {
         variant={row.outstanding ? "contained" : "outlined"}
         color={to === "out" ? "warning" : "success"}
         startIcon={to === "out" ? <LogoutOutlinedIcon /> : <LoginOutlinedIcon />}
-        onClick={() => setMoving({ ...row, to })}
+        onClick={() => (to === "out" ? setKeyingOut(row) : setMoving({ ...row, to }))}
       >
         Key {to}
       </Button>
@@ -165,6 +166,7 @@ export default function KeyPress() {
       { field: "cat", headerName: "Out for", width: 110, sortable: false, renderCell: ({ row }) => <CategoryChip category={row.recorded === "out" ? row.recordedCategory : null} /> },
       { field: "remark", headerName: "Remarks", flex: 1, minWidth: 140, valueGetter: (v, r) => (r.recorded === "out" ? r.recordedRemarks || r.remarks || r.recordedReason : "") },
       statusCol,
+      { field: "act", headerName: "", width: 130, sortable: false, renderCell: ({ row }) => (row.vehicle ? bookBtn(row) : null) },
       ...(isAdmin
         ? [{ field: "edit", headerName: "", width: 60, sortable: false, renderCell: ({ row }) => (
             <IconButton size="small" aria-label={`Edit slot ${row.slot}`} onClick={() => setEditing({ press: row.pressId, slot: row.slot, mid: row.mid, type: row.type, keys: row.keys, fuelTag: row.fuelTag })}>
@@ -308,7 +310,7 @@ export default function KeyPress() {
         {KEY_CATEGORIES.map((c) => {
           const r = outRows.filter((x) => x.recordedCategory === c && (press === "ALL" || x.pressId === press));
           const on = category === c;
-          const tone = { DUTY: "deployed", ICT: "tasking", WORKSHOP: "unavailable" }[c];
+          const tone = { DUTY: "deployed", DETAIL: "maintenance", ICT: "tasking", WORKSHOP: "unavailable" }[c];
           return (
             <StatBox key={c} label={c} value={r.length} hint="key slots out" tone={tone} active={on} onClick={() => setCategory(on ? "ALL" : c)} />
           );
@@ -448,6 +450,8 @@ export default function KeyPress() {
         onClose={() => setConfirmingAll(false)}
       />
 
+      {keyingOut && <KeyOutDialog row={keyingOut} onClose={() => setKeyingOut(null)} onSave={moveKey} />}
+
       {editing && <SlotDialog value={editing} presses={keys.presses} onClose={() => setEditing(null)} onSave={editKeySlot} />}
     </Box>
   );
@@ -507,6 +511,77 @@ function SlotDialog({ value, presses, onClose, onSave }) {
         </Button>
         <Button variant="contained" color="secondary" onClick={() => save(false)} disabled={busy || !v.mid.trim()}>
           Save
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+// Key out by hand: where to take the key from, what for, and the remarks.
+// An available vehicle goes out on DETAIL (never outstanding).
+function KeyOutDialog({ row, onClose, onSave }) {
+  const [category, setCategory] = useState(row.category || "DETAIL");
+  const [remarks, setRemarks] = useState(row.remarks || row.reason || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const save = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await onSave({
+        mid: row.mid,
+        to: "out",
+        category,
+        reason: category === "DETAIL" ? "DETAIL" : row.reason || category,
+        remarks: remarks.trim(),
+        note: category === "DETAIL" ? "Key out for a detail" : "",
+      });
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} maxWidth="xs" fullWidth>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        <KeyOutlinedIcon /> Key out: {row.mid}
+      </DialogTitle>
+      <DialogContent sx={{ display: "grid", gap: 2, pt: "8px !important" }}>
+        <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
+          <Box sx={{ px: 1.5, py: 1, borderRadius: 2, bgcolor: "secondary.main", color: "secondary.contrastText", textAlign: "center", minWidth: 110 }}>
+            <Typography variant="caption" sx={{ display: "block", fontWeight: 700 }}>
+              {row.press.replace("KHATIB ", "")}
+            </Typography>
+            <Typography variant="h5" sx={{ fontWeight: 800 }}>
+              Slot {row.slot}
+            </Typography>
+          </Box>
+          <Box>
+            <Typography sx={{ fontWeight: 800 }}>Take the key from {row.press}, slot No. {row.slot}</Typography>
+            <Typography variant="body2" sx={{ opacity: 0.8 }}>
+              {row.type}
+              {row.fuelTag ? " · fuel tag" : ""}
+            </Typography>
+          </Box>
+        </Box>
+        <TextField select size="small" label="Out for" value={category} onChange={(e) => setCategory(e.target.value)}>
+          {KEY_CATEGORIES.map((c) => (
+            <MenuItem key={c} value={c}>
+              {c}
+              {c === "DETAIL" ? " - driver / vehicle detail" : ""}
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField size="small" label="Remarks" placeholder="e.g. Detail: SM to HQ" value={remarks} onChange={(e) => setRemarks(e.target.value)} helperText="Copied from Manage Vehicles - change it for this key out if you need to." />
+        {error && <Alert severity="error">{error}</Alert>}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>
+          Cancel
+        </Button>
+        <Button variant="contained" color="warning" onClick={save} disabled={busy}>
+          Key out
         </Button>
       </DialogActions>
     </Dialog>

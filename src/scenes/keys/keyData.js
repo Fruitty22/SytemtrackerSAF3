@@ -24,7 +24,15 @@ export function applyPatch(vehicle, patch) {
 
 // Where ARGUS says the key should be, vs where the key press says it is.
 // rows: one per key-press vehicle that's in the fleet
-export function keyRows({ presses, state, vehicles, deployOf }) {
+export function keyRows({ presses, state, vehicles, deployOf, events = [], today = "" }) {
+  // vehicles with a booking (indent) that's on now or coming up: their key may
+  // already be out for it
+  const booked = new Set();
+  for (const e of events) {
+    if ((e.kind === "tasking" || e.kind === "servicing" || e.kind === "maintenance") && (e.end || e.start) >= today) {
+      for (const id of e.vehicleIds ?? []) booked.add(id);
+    }
+  }
   const byMid = new Map(vehicles.map((v) => [v.mid, v]));
   const rows = [];
   for (const p of presses ?? []) {
@@ -55,7 +63,12 @@ export function keyRows({ presses, state, vehicles, deployOf }) {
         at: rec.at ?? null,
         by: rec.by ?? "",
         // the double check: the key press must agree with Manage Vehicles
-        outstanding: !!v && expected !== rec.state,
+        // ...except a key out on DETAIL, or out early for a coming booking
+        outstanding:
+          !!v &&
+          expected !== rec.state &&
+          !(rec.state === "out" && expected === "in" && (rec.category === "DETAIL" || booked.has(v.id))),
+        booked: !!v && booked.has(v.id),
       });
     }
   }
