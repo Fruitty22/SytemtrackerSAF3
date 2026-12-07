@@ -62,6 +62,11 @@ export function AuthProvider({ children }) {
   }, []);
 
   const startSession = useCallback(({ token, user: newUser }) => {
+    try {
+      localStorage.setItem("argus.lastActive", String(Date.now())); // the idle timer starts again
+    } catch {
+      /* ignore */
+    }
     tokenStore.set(token);
     setUser(newUser);
   }, []);

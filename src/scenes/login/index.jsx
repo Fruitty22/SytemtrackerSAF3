@@ -121,6 +121,16 @@ const Login = () => {
   const [busy, setBusy] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false); // the "How to use ARGUS" guide
+  // logged out by the 15-minute idle timer: say why, once
+  const [idleNotice] = useState(() => {
+    try {
+      const why = sessionStorage.getItem("argus.logoutReason");
+      sessionStorage.removeItem("argus.logoutReason");
+      return why === "idle";
+    } catch {
+      return false;
+    }
+  });
 
   // with no accounts yet, open on "Sign up" (the first account becomes admin)
   useEffect(() => {
@@ -520,6 +530,9 @@ const Login = () => {
                       </Typography>
                     )}
                   </Box>
+                  {idleNotice && !error && (
+                    <Alert severity="info">You were logged out after 15 minutes without activity. Log in again to carry on.</Alert>
+                  )}
                   {error && <Alert severity="error">{error}</Alert>}
                   <Button
                     type="submit"

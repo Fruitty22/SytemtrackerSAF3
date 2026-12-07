@@ -22,6 +22,7 @@ import Criteria from "./scenes/criteria";
 import KeyPress from "./scenes/keys";
 import KeyGuard from "./components/KeyGuard";
 import UpdateNotice from "./components/UpdateNotice";
+import IdleLogout from "./components/IdleLogout";
 import Assistant from "./components/assistant/Assistant";
 import NodeTransition from "./components/NodeTransition";
 import SlowNotice from "./components/SlowNotice";
@@ -122,6 +123,7 @@ function App() {
         <Assistant key={`assistant-${node?.key}-${user.id}`} />
         <KeyGuard />
         <UpdateNotice />
+        <IdleLogout />
       </div>
     );
   }
