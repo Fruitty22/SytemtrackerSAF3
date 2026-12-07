@@ -10,6 +10,7 @@ import {
   DialogTitle,
   FormControlLabel,
   IconButton,
+  InputAdornment,
   MenuItem,
   Switch,
   Tab,
@@ -20,6 +21,8 @@ import {
   useTheme,
 } from "@mui/material";
 import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
+import SearchIcon from "@mui/icons-material/Search";
+import CloseIcon from "@mui/icons-material/Close";
 import LoginOutlinedIcon from "@mui/icons-material/LoginOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -59,6 +62,7 @@ export default function KeyPress() {
   const [tab, setTab] = useState("outstanding");
   const [press, setPress] = useState("ALL");
   const [category, setCategory] = useState("ALL");
+  const [search, setSearch] = useState("");
   const [moving, setMoving] = useState(null); // row to book in / out
   const [checking, setChecking] = useState(false);
   const [confirmingAll, setConfirmingAll] = useState(false);
@@ -69,7 +73,17 @@ export default function KeyPress() {
     [keys.presses, keys.state, vehicles, deployOf]
   );
   const inPress = all.filter((r) => press === "ALL" || r.pressId === press);
-  const rows = inPress.filter((r) => category === "ALL" || (r.recorded === "out" ? r.recordedCategory : r.category) === category);
+  // search: MID, type, remarks, reason, key press or slot ("31 62", "camp_31", "headlight")
+  const words = search.trim().toUpperCase().split(/\s+/).filter(Boolean);
+  const hay = (r) =>
+    [r.mid, r.type, r.remarks, r.recordedRemarks, r.reason, r.recordedReason, r.press, r.press?.replace("KHATIB ", ""), `NO. ${r.slot}`, r.slot, r.by, r.category, r.recordedCategory, r.action, r.note]
+      .filter((x) => x !== undefined && x !== null && x !== "")
+      .join(" ")
+      .toUpperCase();
+  const matches = (r) => words.every((w) => hay(r).includes(w));
+  const rows = inPress
+    .filter((r) => category === "ALL" || (r.recorded === "out" ? r.recordedCategory : r.category) === category)
+    .filter(matches);
 
   const totalKeys = sum(all);
   const outRows = all.filter((r) => r.recorded === "out");
@@ -178,7 +192,10 @@ export default function KeyPress() {
     outstanding: rows.filter((r) => r.outstanding),
     out: rows.filter((r) => r.recorded === "out"),
     slots: rows,
-    history: [...keys.history].reverse().filter((h) => press === "ALL" || h.press === keys.presses.find((p) => p.id === press)?.name),
+    history: [...keys.history]
+      .reverse()
+      .filter((h) => press === "ALL" || h.press === keys.presses.find((p) => p.id === press)?.name)
+      .filter((h) => matches({ ...h, action: ACTION_LABEL[h.action] ?? h.action })),
   };
 
   // Manage Vehicles opens with that MID in the filter (its filters are remembered)
@@ -288,6 +305,38 @@ export default function KeyPress() {
         <Button variant="contained" color="secondary" startIcon={<FactCheckOutlinedIcon />} onClick={() => setChecking(true)}>
           Mark today&rsquo;s check done
         </Button>
+      </Box>
+
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", mb: 1 }}>
+        <TextField
+          size="small"
+          label="Search"
+          placeholder="MID, type, remarks, CAMP_31, slot..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          sx={{ flex: "1 1 320px", maxWidth: 520 }}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" />
+                </InputAdornment>
+              ),
+              endAdornment: search ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" aria-label="Clear search" onClick={() => setSearch("")}>
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null,
+            },
+          }}
+        />
+        {(search || press !== "ALL" || category !== "ALL") && (
+          <Button size="small" color="inherit" onClick={() => { setSearch(""); setPress("ALL"); setCategory("ALL"); }}>
+            Clear filters
+          </Button>
+        )}
       </Box>
 
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
