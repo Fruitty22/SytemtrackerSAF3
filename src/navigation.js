@@ -15,6 +15,8 @@ import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
 
+import { nodeStore } from "./api/client";
+
 const EVERYONE = ["admin", "commander"];
 const ADMIN = ["admin"];
 
@@ -68,6 +70,7 @@ export const navSections = [
         to: "/key-press",
         icon: KeyOutlinedIcon,
         roles: EVERYONE, // key in / key out, checked against Manage Vehicles
+        nodes: ["ktn"], // the KTN EKMS key presses - KHATIB only
       },
       {
         key: "commander-dashboard",
@@ -116,5 +119,9 @@ export const navSections = [
 export const navItems = navSections.flatMap((section) => section.items);
 
 // Can this user open the page with this key?
-export const canOpen = (user, key) =>
-  !!user && !!navItems.find((item) => item.key === key)?.roles.includes(user.role);
+// `nodes` (optional) limits a page to some nodes (e.g. Key Press: KHATIB only).
+export const canOpen = (user, key) => {
+  const item = navItems.find((i) => i.key === key);
+  if (!user || !item?.roles.includes(user.role)) return false;
+  return !item.nodes || item.nodes.includes(nodeStore.get());
+};
