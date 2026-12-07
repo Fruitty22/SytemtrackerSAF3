@@ -38,6 +38,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { useVehicles } from "../../data/VehiclesContext";
 import { byMid, formatDateTime, managedBy } from "../../utils/vehicle";
 import { gridSx } from "../../utils/gridSx";
+import { useFillHeight } from "../../utils/useFillHeight";
 import {
   BLOCK_FIELDS,
   DEPLOY_LABELS,
@@ -82,6 +83,8 @@ const readView = () => {
 const Vehicles = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
+  // the table reaches the bottom of the window (laptop / tablet)
+  const [fillRef, fillHeight] = useFillHeight();
   const { user, isAdmin } = useAuth();
   const { vehicles, users, loading, error, refresh, assignVehicles, deleteVehicles, deployOf } =
     useVehicles();
@@ -444,7 +447,17 @@ const Vehicles = () => {
 
       {/* TABLE */}
       {view === "table" && (
-      <Box sx={{ height: "60vh", minHeight: 360, ...gridSx(colors), "& .MuiDataGrid-row": { cursor: "pointer" } }}>
+      <Box
+        ref={fillRef}
+        sx={{
+          height: fillHeight ? `${fillHeight}px` : { xs: "70vh", md: "60vh" },
+          minHeight: 360,
+          ...gridSx(colors),
+          "& .MuiDataGrid-row": { cursor: "pointer" },
+          // keep the page arrows clear of the chat button in the corner
+          "& .MuiDataGrid-footerContainer": { pr: { sm: "80px" } },
+        }}
+      >
         <DataGrid
           rows={rows}
           columns={columns}

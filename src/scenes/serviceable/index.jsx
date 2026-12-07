@@ -26,6 +26,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { useVehicles } from "../../data/VehiclesContext";
 import { byMid } from "../../utils/vehicle";
 import { gridSx } from "../../utils/gridSx";
+import { useFillHeight } from "../../utils/useFillHeight";
 import { DEPLOY_LABELS } from "../../../shared/config.js";
 import { statusLabel } from "../../../shared/deployability.js";
 
@@ -161,6 +162,8 @@ const toRow = (v, deployOf) => ({
 const Serviceable = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
+  // the table reaches the bottom of the window (laptop / tablet)
+  const [fillRef, fillHeight] = useFillHeight();
   const { isAdmin } = useAuth();
   const { vehicles, loading, error, deployOf } = useVehicles();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -226,7 +229,17 @@ const Serviceable = () => {
         <VehicleFilters vehicles={vehicles} value={filters} onChange={setFilters} />
       </Box>
 
-      <Box sx={{ height: "60vh", minHeight: 360, ...gridSx(colors), "& .MuiDataGrid-row": { cursor: "pointer" } }}>
+      <Box
+        ref={fillRef}
+        sx={{
+          height: fillHeight ? `${fillHeight}px` : { xs: "70vh", md: "60vh" },
+          minHeight: 360,
+          ...gridSx(colors),
+          "& .MuiDataGrid-row": { cursor: "pointer" },
+          // keep the page arrows clear of the chat button in the corner
+          "& .MuiDataGrid-footerContainer": { pr: { sm: "80px" } },
+        }}
+      >
         <DataGrid
           rows={rows}
           columns={columns}
