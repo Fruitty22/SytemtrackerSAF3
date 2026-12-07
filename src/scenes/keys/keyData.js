@@ -49,6 +49,9 @@ export function keyRows({ presses, state, vehicles, deployOf }) {
         recorded: rec.state,
         recordedCategory: rec.category ?? null,
         recordedReason: rec.reason ?? "",
+        // Remarks in Manage Vehicles now, and what was copied when the key went out
+        remarks: v?.remarks ?? "",
+        recordedRemarks: rec.remarks ?? "",
         at: rec.at ?? null,
         by: rec.by ?? "",
         // the double check: the key press must agree with Manage Vehicles

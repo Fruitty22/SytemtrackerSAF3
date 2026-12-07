@@ -105,7 +105,7 @@ export default function KeyPress() {
         startIcon={to === "out" ? <LogoutOutlinedIcon /> : <LoginOutlinedIcon />}
         onClick={() => setMoving({ ...row, to })}
       >
-        Book {to}
+        Key {to}
       </Button>
     );
   };
@@ -126,7 +126,7 @@ export default function KeyPress() {
         ),
       },
       { field: "recorded", headerName: "Key press says", width: 130, renderCell: ({ row }) => <KeyStateChip state={row.recorded} /> },
-      { field: "reason", headerName: "Remark", flex: 1, minWidth: 160 },
+      { field: "remarks", headerName: "Remarks (Manage Vehicles)", flex: 1, minWidth: 180, valueGetter: (v, r) => r.remarks || r.reason },
       { field: "act", headerName: "", width: 230, sortable: false, renderCell: ({ row }) => (
         <Box sx={{ display: "flex", gap: 0.5 }}>
           {bookBtn(row)}
@@ -141,7 +141,8 @@ export default function KeyPress() {
     out: [
       ...base,
       { field: "recordedCategory", headerName: "Out for", width: 110, renderCell: ({ row }) => <CategoryChip category={row.recordedCategory} /> },
-      { field: "recordedReason", headerName: "Remark", flex: 1, minWidth: 160 },
+      { field: "recordedRemarks", headerName: "Remarks", flex: 1, minWidth: 180, valueGetter: (v, r) => r.recordedRemarks || r.remarks || r.recordedReason },
+      { field: "recordedReason", headerName: "Reason", width: 170 },
       { field: "at", headerName: "Out since", width: 170, valueFormatter: (v) => (v ? formatDateTime(v) : "") },
       { field: "by", headerName: "By", width: 120 },
       statusCol,
@@ -152,7 +153,7 @@ export default function KeyPress() {
       { field: "fuelTag", headerName: "Fuel tag", width: 80, valueFormatter: (v) => (v ? "YES" : "NO") },
       { field: "recorded", headerName: "Key", width: 100, renderCell: ({ row }) => <KeyStateChip state={row.recorded} /> },
       { field: "cat", headerName: "Out for", width: 110, sortable: false, renderCell: ({ row }) => <CategoryChip category={row.recorded === "out" ? row.recordedCategory : null} /> },
-      { field: "remark", headerName: "Remark", flex: 1, minWidth: 140, valueGetter: (v, r) => (r.recorded === "out" ? r.recordedReason : r.reason) },
+      { field: "remark", headerName: "Remarks", flex: 1, minWidth: 140, valueGetter: (v, r) => (r.recorded === "out" ? r.recordedRemarks || r.remarks || r.recordedReason : "") },
       statusCol,
       ...(isAdmin
         ? [{ field: "edit", headerName: "", width: 60, sortable: false, renderCell: ({ row }) => (
@@ -169,8 +170,8 @@ export default function KeyPress() {
       { field: "mid", headerName: "MID", width: 90 },
       { field: "where", headerName: "Key press / slot", width: 170, valueGetter: (v, r) => (r.press ? `${r.press.replace("KHATIB ", "")} · No. ${r.slot}` : "") },
       { field: "category", headerName: "Out for", width: 110, renderCell: ({ row }) => <CategoryChip category={row.category} /> },
-      { field: "detail", headerName: "Remark / note", flex: 1, minWidth: 220, valueGetter: (v, r) =>
-          [r.reason, r.note, r.action === "daily-check" ? `${r.count} outstanding at the time` : "", r.action === "confirm-all" ? `${r.count} vehicle(s)` : ""].filter(Boolean).join(" · ") },
+      { field: "detail", headerName: "Remarks / note", flex: 1, minWidth: 220, valueGetter: (v, r) =>
+          [r.remarks, r.reason, r.note, r.action === "daily-check" ? `${r.count} outstanding at the time` : "", r.action === "confirm-all" ? `${r.count} vehicle(s)` : ""].filter(Boolean).join(" · ") },
     ],
   };
   const tableRows = {
@@ -207,8 +208,8 @@ export default function KeyPress() {
 
       <Box sx={{ mb: 2 }}>
         <PageTip id="keypress">
-          Every day: make sure <b>Outstanding</b> is 0. A vehicle on DUTY, ICT or WORKSHOP should have its key <b>out</b>; every
-          other vehicle's key should be <b>in</b>. Then press <b>Mark today&rsquo;s check done</b>.
+          Every day: make sure <b>Outstanding</b> is 0. A vehicle on DUTY, ICT or WORKSHOP should have its key <b>out</b> (its
+          Remarks are copied from Manage Vehicles); every other vehicle's key should be <b>in</b> the key press. Then press <b>Mark today&rsquo;s check done</b>.
         </PageTip>
       </Box>
 
@@ -320,19 +321,25 @@ export default function KeyPress() {
       {/* book one key in / out */}
       <ConfirmDialog
         open={!!moving}
-        title={moving ? `Book key ${moving.to.toUpperCase()}: ${moving.mid}` : ""}
+        title={moving ? `Key ${moving.to.toUpperCase()}: ${moving.mid}` : ""}
         confirmLabel={moving ? `Key ${moving.to}` : ""}
         confirmColor={moving?.to === "out" ? "warning" : "success"}
         message={
           moving
             ? `${moving.press} · Slot No. ${moving.slot} · ${moving.type} · ${moving.keys} key(s).` +
               (moving.to === "out"
-                ? ` Out for ${moving.category ?? "-"}${moving.reason ? ` (${moving.reason})` : ""}.`
-                : " Back in the key press.")
+                ? ` The key leaves the key press for ${moving.category ?? "-"}. Remarks copied from Manage Vehicles: "${moving.remarks || moving.reason || "-"}".`
+                : " The key is back IN the key press.")
             : ""
         }
         onConfirm={() =>
-          moveKey({ mid: moving.mid, to: moving.to, category: moving.to === "out" ? moving.category : null, reason: moving.to === "out" ? moving.reason : "" })
+          moveKey({
+            mid: moving.mid,
+            to: moving.to,
+            category: moving.to === "out" ? moving.category : null,
+            reason: moving.to === "out" ? moving.reason : "",
+            remarks: moving.to === "out" ? moving.remarks || moving.reason : "",
+          })
         }
         onClose={() => setMoving(null)}
       />

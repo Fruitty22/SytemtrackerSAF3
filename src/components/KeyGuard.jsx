@@ -31,11 +31,16 @@ export default function KeyGuard() {
       const rec = state?.[before.mid];
       // the key press already shows the key where it should be: nothing to ask
       if ((rec?.state ?? "in") === to && (to === "in" || rec?.category === next.category)) return null;
-      const answer = await new Promise((resolve) => setAsk({ mid: before.mid, type: before.type, slot, to, category: next.category, reason: next.reason, resolve }));
+      const answer = await new Promise((resolve) =>
+        setAsk({ mid: before.mid, type: before.type, slot, to, category: next.category, reason: next.reason, remarks: patch.remarks ?? before.remarks ?? "", resolve })
+      );
       setAsk(null);
       if (answer === "cancel") return "cancel";
       if (answer === "yes")
-        return { after: () => moveRef.current({ mid: before.mid, to, category: next.category, reason: next.reason, note: "Booked when the status changed" }) };
+        return {
+          after: (saved) =>
+            moveRef.current({ mid: before.mid, to, category: next.category, reason: next.reason, remarks: to === "out" ? saved?.remarks || next.reason : "", note: "Recorded when the status changed" }),
+        };
       return null; // saved; the key shows as outstanding until it's booked
     });
     return () => setSaveGuard(null);
@@ -52,11 +57,11 @@ export default function KeyGuard() {
         <Typography sx={{ mb: 2 }}>
           {out ? (
             <>
-              {ask.mid} is going out on <b>{ask.category}</b>. Has its key been booked <b>OUT</b> of the key press?
+              {ask.mid} is going out on <b>{ask.category}</b>. Has its key been taken <b>OUT</b> of the key press?
             </>
           ) : (
             <>
-              {ask.mid} is back. Has its key been booked <b>IN</b> to the key press?
+              {ask.mid} is back. Is its key <b>IN</b> the key press?
             </>
           )}
         </Typography>
@@ -72,7 +77,7 @@ export default function KeyGuard() {
             <Box sx={{ display: "flex", gap: 1, alignItems: "center", mt: 0.5, flexWrap: "wrap" }}>
               <Chip size="small" label={ask.category} color={CATEGORY_COLOR[ask.category]} />
               <Typography variant="body2" sx={{ opacity: 0.85 }}>
-                Remark: {ask.reason}
+                Remarks: {ask.remarks || ask.reason}
               </Typography>
             </Box>
           )}
@@ -86,7 +91,7 @@ export default function KeyGuard() {
           Not yet - save anyway
         </Button>
         <Button onClick={() => ask.resolve("yes")} color="secondary" variant="contained" autoFocus>
-          Yes, key booked {out ? "out" : "in"}
+          Yes, key {out ? "out" : "in"}
         </Button>
       </DialogActions>
     </Dialog>

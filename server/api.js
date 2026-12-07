@@ -1099,9 +1099,12 @@ export function createApi({ store = createStore() } = {}) {
         const to = body.to === "out" ? "out" : body.to === "in" ? "in" : fail(400, "Key in or key out?");
         const category = to === "out" ? text(body.category, 20) || null : null;
         const reason = to === "out" ? text(body.reason, 200) : "";
+        // key out: the vehicle's Remarks in Manage Vehicles are copied onto the key
+        const v = D.vehicles.find((x) => x.mid === mid);
+        const remarks = to === "out" ? text(body.remarks ?? v?.remarks ?? "", 300) : "";
         const at = now();
-        D.keys[mid] = { state: to, category, reason, at, by: user.name };
-        keyLog({ at, by: user.name, action: to === "out" ? "key-out" : "key-in", mid, type: slot.type, press: slot.press, slot: slot.slot, keys: slot.keys, category, reason, note: text(body.note, 300) });
+        D.keys[mid] = { state: to, category, reason, remarks, at, by: user.name };
+        keyLog({ at, by: user.name, action: to === "out" ? "key-out" : "key-in", mid, type: slot.type, press: slot.press, slot: slot.slot, keys: slot.keys, category, reason, remarks, note: text(body.note, 300) });
         db.save();
         return { ok: true, key: D.keys[mid] };
       }),
@@ -1117,7 +1120,15 @@ export function createApi({ store = createStore() } = {}) {
           const slot = keySlot(mid);
           if (!slot) continue;
           const to = it.to === "out" ? "out" : "in";
-          D.keys[mid] = { state: to, category: to === "out" ? text(it.category, 20) || null : null, reason: to === "out" ? text(it.reason, 200) : "", at, by: user.name };
+          const v = D.vehicles.find((x) => x.mid === mid);
+          D.keys[mid] = {
+            state: to,
+            category: to === "out" ? text(it.category, 20) || null : null,
+            reason: to === "out" ? text(it.reason, 200) : "",
+            remarks: to === "out" ? text(v?.remarks ?? "", 300) : "",
+            at,
+            by: user.name,
+          };
           n += 1;
         }
         keyLog({ at, by: user.name, action: "confirm-all", count: n, note: text(body.note, 300) });
