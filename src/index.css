@@ -50,3 +50,20 @@ body,
 ::-webkit-scrollbar-thumb:hover {
   background: #555;
 }
+
+/* light / dark switch: the new theme is revealed in a circle (see utils/themeSwitch.js),
+   so the default cross-fade of the View Transition is turned off */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+/* no CSS colour transitions while the switch is animating (they'd fight the reveal) */
+.argus-theme-switching *,
+.argus-theme-switching *::before,
+.argus-theme-switching *::after {
+  transition: none !important;
+}

@@ -31,6 +31,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import CheckIcon from "@mui/icons-material/Check";
 import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import { usePrefs } from "../../prefs/PrefsContext";
+import { switchThemeAnimated } from "../../utils/themeSwitch";
 import { api } from "../../api/client";
 import { NODES } from "../../../shared/nodes.js";
 import { NavList } from "./Sidebar";
@@ -216,7 +217,7 @@ const Topbar = () => {
         })}
       </Menu>
       <IconButton
-        onClick={colorMode.toggleColorMode}
+        onClick={(e) => switchThemeAnimated(e, colorMode.toggleColorMode)}
         title="Switch light / dark mode"
         aria-label="Switch light / dark mode"
       >
