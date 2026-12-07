@@ -498,7 +498,7 @@ export function runBuiltin({ question, tools, today, user, prev = null }) {
 
   function reply(textOut) {
     const notes = [...new Set([...NOTES, ...(tools.memo?.notes ?? [])])];
-    return { reply: (notes.length ? `_(I ${notes.join("; ")}.)_\n\n` : "") + textOut, actions: tools.actions };
+    return { reply: (notes.length ? `(I ${notes.join("; ")}.)\n\n` : "") + textOut, actions: tools.actions };
   }
 }
 

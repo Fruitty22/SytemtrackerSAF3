@@ -705,8 +705,11 @@
     {
      "ask": "do the same for vamtac",
      "expect": {
-      "cardsHave": [
+      "replyHas": [
        "VAMTAC"
+      ],
+      "replyLacks": [
+       "Same for which"
       ]
      }
     }
