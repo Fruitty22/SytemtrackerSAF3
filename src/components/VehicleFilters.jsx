@@ -140,11 +140,19 @@ const VehicleFilters = ({ vehicles, value, onChange }) => {
         <MenuItem value="YES">Blocked</MenuItem>
         <MenuItem value="NO">Not blocked</MenuItem>
       </TextField>
-      {active && (
-        <Button size="small" color="inherit" onClick={() => onChange(EMPTY_FILTERS)}>
-          Clear filters
-        </Button>
-      )}
+      {/* always takes its space (hidden when nothing is filtered), so the
+          filter boxes don't shrink and jump when it appears */}
+      <Button
+        size="small"
+        color="inherit"
+        onClick={() => onChange(EMPTY_FILTERS)}
+        disabled={!active}
+        aria-hidden={!active}
+        tabIndex={active ? 0 : -1}
+        sx={{ visibility: active ? "visible" : "hidden", whiteSpace: "nowrap" }}
+      >
+        Clear filters
+      </Button>
     </Box>
   );
 };

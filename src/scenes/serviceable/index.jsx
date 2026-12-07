@@ -171,11 +171,13 @@ const Serviceable = () => {
     () => filterVehicles(vehicles, deferredFilters, deployOf).slice().sort(byMid),
     [vehicles, deferredFilters, deployOf]
   );
+  // the boxes count the whole fleet, so they stay the same whatever the
+  // filters show (how many rows match is at the bottom of the table)
   const counts = useMemo(() => {
     const c = { available: 0, deployed: 0, unavailable: 0 };
-    for (const v of shown) c[deployOf(v).status]++;
+    for (const v of vehicles) c[deployOf(v).status]++;
     return c;
-  }, [shown, deployOf]);
+  }, [vehicles, deployOf]);
   const count = (status) => counts[status];
 
   const rowById = useMemo(() => new Map(vehicles.map((v) => [v.id, toRow(v, deployOf)])), [vehicles, deployOf]);
@@ -214,9 +216,9 @@ const Serviceable = () => {
         </Alert>
       )}
 
-      {/* COUNTS FOR WHAT'S SHOWN */}
+      {/* COUNTS FOR THE WHOLE FLEET (not changed by the filters) */}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: "16px", mb: "16px" }}>
-        <StatBox label="Shown" value={shown.length} tone="total" />
+        <StatBox label="Vehicles" value={vehicles.length} tone="total" />
         <StatBox label={DEPLOY_LABELS.yes} value={count("available")} tone="available" />
         <StatBox label={DEPLOY_LABELS.deployed} value={count("deployed")} tone="deployed" />
         <StatBox label={DEPLOY_LABELS.no} value={count("unavailable")} tone="unavailable" />
