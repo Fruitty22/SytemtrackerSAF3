@@ -38,7 +38,6 @@ import { useAuth } from "../../auth/AuthContext";
 import { useVehicles } from "../../data/VehiclesContext";
 import { byMid, formatDateTime, managedBy } from "../../utils/vehicle";
 import { gridSx } from "../../utils/gridSx";
-import { useFillHeight } from "../../utils/useFillHeight";
 import {
   BLOCK_FIELDS,
   DEPLOY_LABELS,
@@ -83,8 +82,6 @@ const readView = () => {
 const Vehicles = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
-  // the table reaches the bottom of the window (laptop / tablet)
-  const [fillRef, fillHeight] = useFillHeight();
   const { user, isAdmin } = useAuth();
   const { vehicles, users, loading, error, refresh, assignVehicles, deleteVehicles, deployOf } =
     useVehicles();
@@ -448,9 +445,10 @@ const Vehicles = () => {
       {/* TABLE */}
       {view === "table" && (
       <Box
-        ref={fillRef}
         sx={{
-          height: fillHeight ? `${fillHeight}px` : { xs: "70vh", md: "60vh" },
+          // laptops: as tall as the window, so scrolling down past the stat boxes
+          // and filters shows the table filling the whole screen; phones: 70%
+          height: { xs: "70vh", md: "calc(100vh - 40px)" },
           minHeight: 360,
           ...gridSx(colors),
           "& .MuiDataGrid-row": { cursor: "pointer" },

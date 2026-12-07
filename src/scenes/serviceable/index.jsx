@@ -26,7 +26,6 @@ import { useAuth } from "../../auth/AuthContext";
 import { useVehicles } from "../../data/VehiclesContext";
 import { byMid } from "../../utils/vehicle";
 import { gridSx } from "../../utils/gridSx";
-import { useFillHeight } from "../../utils/useFillHeight";
 import { DEPLOY_LABELS } from "../../../shared/config.js";
 import { statusLabel } from "../../../shared/deployability.js";
 
@@ -162,8 +161,6 @@ const toRow = (v, deployOf) => ({
 const Serviceable = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
-  // the table reaches the bottom of the window (laptop / tablet)
-  const [fillRef, fillHeight] = useFillHeight();
   const { isAdmin } = useAuth();
   const { vehicles, loading, error, deployOf } = useVehicles();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -230,9 +227,10 @@ const Serviceable = () => {
       </Box>
 
       <Box
-        ref={fillRef}
         sx={{
-          height: fillHeight ? `${fillHeight}px` : { xs: "70vh", md: "60vh" },
+          // laptops: as tall as the window, so scrolling down past the stat boxes
+          // and filters shows the table filling the whole screen; phones: 70%
+          height: { xs: "70vh", md: "calc(100vh - 40px)" },
           minHeight: 360,
           ...gridSx(colors),
           "& .MuiDataGrid-row": { cursor: "pointer" },
