@@ -4,7 +4,10 @@ import {
   Alert,
   Box,
   Button,
+  Divider,
   IconButton,
+  ListItemIcon,
+  Menu,
   MenuItem,
   TextField,
   Tooltip,
@@ -13,6 +16,7 @@ import {
 } from "@mui/material";
 import { DataGrid } from "../../components/DataGrid";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined";
@@ -28,7 +32,7 @@ import ClearVehiclesDialog from "../../components/ClearVehiclesDialog";
 import DeleteSweepOutlinedIcon from "@mui/icons-material/DeleteSweepOutlined";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ClaimSheetDialog from "../../components/ClaimSheetDialog";
-import VehicleFilters, { EMPTY_FILTERS, filterVehicles } from "../../components/VehicleFilters";
+import VehicleFilters, { EMPTY_FILTERS, filterVehicles, useSavedFilters } from "../../components/VehicleFilters";
 import useVehicleDialogs from "../../components/useVehicleDialogs";
 import FleetCalendar from "../../components/calendar/FleetCalendar";
 import VehicleDetailDialog from "../../components/VehicleDetailDialog";
@@ -88,6 +92,7 @@ const Vehicles = () => {
   const [ownerFilter, setOwnerFilter] = useState("ALL");
   const [importing, setImporting] = useState(false);
   const [clearing, setClearing] = useState(false); // "Remove all vehicles" (start afresh)
+  const [moreAnchor, setMoreAnchor] = useState(null); // "More actions" menu
   const [claiming, setClaiming] = useState(false);
   const [selection, setSelection] = useState(EMPTY_SELECTION);
   const [assignTo, setAssignTo] = useState("");
@@ -95,7 +100,7 @@ const Vehicles = () => {
   const [bulkMessage, setBulkMessage] = useState(null);
   const { openCreate, openEdit, openDelete, dialogs } = useVehicleDialogs();
 
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [filters, setFilters] = useSavedFilters("vehicles");
   // the stat boxes double as Availability buttons: the box for the chosen
   // availability glows ("Not available" lights DEPLOYED and UNAVAILABLE);
   // click a box to show only those vehicles, click it again (or Vehicles) for all
@@ -325,16 +330,6 @@ const Vehicles = () => {
         <Button variant="contained" color="secondary" startIcon={<AddOutlinedIcon />} onClick={openCreate}>
           Add vehicle
         </Button>
-        {isAdmin && (
-          <Button variant="outlined" color="inherit" startIcon={<UploadFileOutlinedIcon />} onClick={() => setImporting(true)}>
-            Import from Excel
-          </Button>
-        )}
-        {isAdmin && vehicles.length > 0 && (
-          <Button variant="outlined" color="error" startIcon={<DeleteSweepOutlinedIcon />} onClick={() => setClearing(true)}>
-            Remove all vehicles
-          </Button>
-        )}
         <Button
           variant="outlined"
           color="inherit"
@@ -344,6 +339,43 @@ const Vehicles = () => {
         >
           Export to Excel
         </Button>
+        {isAdmin && (
+          <>
+            <Tooltip title="More actions">
+              <IconButton aria-label="More actions" onClick={(e) => setMoreAnchor(e.currentTarget)}>
+                <MoreHorizIcon />
+              </IconButton>
+            </Tooltip>
+            <Menu anchorEl={moreAnchor} open={!!moreAnchor} onClose={() => setMoreAnchor(null)}>
+              <MenuItem
+                onClick={() => {
+                  setMoreAnchor(null);
+                  setImporting(true);
+                }}
+              >
+                <ListItemIcon>
+                  <UploadFileOutlinedIcon fontSize="small" />
+                </ListItemIcon>
+                Import from Excel
+              </MenuItem>
+              {vehicles.length > 0 && <Divider />}
+              {vehicles.length > 0 && (
+                <MenuItem
+                  sx={{ color: "error.main" }}
+                  onClick={() => {
+                    setMoreAnchor(null);
+                    setClearing(true);
+                  }}
+                >
+                  <ListItemIcon sx={{ color: "error.main" }}>
+                    <DeleteSweepOutlinedIcon fontSize="small" />
+                  </ListItemIcon>
+                  Remove all vehicles
+                </MenuItem>
+              )}
+            </Menu>
+          </>
+        )}
         <Tooltip title="Reload from the server">
           <IconButton onClick={refresh}>
             <RefreshOutlinedIcon />

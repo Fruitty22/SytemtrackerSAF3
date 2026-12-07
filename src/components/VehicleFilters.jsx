@@ -1,10 +1,34 @@
-import { useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Box, Button, ListSubheader, MenuItem, TextField } from "@mui/material";
 import { useVehicles } from "../data/VehiclesContext";
 import { DEPLOY_LABELS } from "../../shared/config.js";
 import { hasBlockRecord } from "../../shared/deployability.js";
 
 export const EMPTY_FILTERS = { mid: "", type: "ALL", availability: "ALL", blocked: "ALL", reason: "ALL" };
+
+// Filters that come back on the next visit (this browser only).
+export function useSavedFilters(page) {
+  const key = `argus.filters.${page}`;
+  const [filters, setFilters] = useState(() => {
+    try {
+      return { ...EMPTY_FILTERS, ...JSON.parse(localStorage.getItem(key) || "{}") };
+    } catch {
+      return EMPTY_FILTERS;
+    }
+  });
+  const save = (next) => {
+    setFilters((prev) => {
+      const value = typeof next === "function" ? next(prev) : next;
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        /* storage full or blocked: just don't remember */
+      }
+      return value;
+    });
+  };
+  return [filters, save];
+}
 
 // A reason filter key:
 //   "M|AIRCON"          maintenance item AIRCON is N

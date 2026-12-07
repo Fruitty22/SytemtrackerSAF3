@@ -8,6 +8,7 @@ import {
   List,
   ListItem,
   ListItemButton,
+  ListSubheader,
   MenuItem,
   TextField,
   Tooltip,
@@ -22,6 +23,20 @@ import { tokens } from "../../theme";
 import { useVehicles } from "../../data/VehiclesContext";
 import { formatDateTime, issueCount, recordCount } from "../../utils/vehicle";
 import { MAINTENANCE_FIELDS, MAINTENANCE_LEVELS } from "../../../shared/config.js";
+
+// The items in four groups, so the list is scanned as four short sections.
+// Any item not named here (e.g. added later in Manage Criteria) goes under "Other".
+const GROUPS = [
+  ["Documents", ["AVI SLIP", "VC STICKER", "MLC", "P-PLATE", "KEY/FUEL TAG"]],
+  ["Body", ["CANOPY", "CUSHION COVER", "SEATS CONDITION", "CLEANINESS"]],
+  ["Safety", ["SAFETY BELTS / STRAP", "FE", "WHEEL-CHOKE", "TYRES"]],
+  ["Equipment", ["BII TOOL", "AIRCON", "IVC", "IVC 2"]],
+];
+const named = new Set(GROUPS.flatMap(([, items]) => items));
+const MAINTENANCE_GROUPS = [
+  ...GROUPS.map(([name, items]) => ({ name, items: items.filter((f) => MAINTENANCE_FIELDS.includes(f)) })),
+  { name: "Other", items: MAINTENANCE_FIELDS.filter((f) => !named.has(f)) },
+].filter((g) => g.items.length);
 import { disregardsFor } from "../../../shared/deployability.js";
 
 // Pick fields (like "Select Fields" in Excel), give them a level, apply.
@@ -160,7 +175,20 @@ const MaintenanceEditor = ({ vehicle }) => {
 
       {/* FIELD LIST */}
       <List dense disablePadding sx={{ backgroundColor: "background.default", borderRadius: "4px" }}>
-        {MAINTENANCE_FIELDS.map((field) => {
+        {MAINTENANCE_GROUPS.map((group) => [
+          <ListSubheader
+            key={`h-${group.name}`}
+            disableSticky
+            sx={{ bgcolor: "transparent", lineHeight: "32px", pt: 1, fontWeight: 800, letterSpacing: "0.08em", fontSize: 12, color: "secondary.main" }}
+          >
+            {group.name.toUpperCase()}
+            <Box component="span" sx={{ ml: 1, opacity: 0.6, fontWeight: 500, letterSpacing: 0 }}>
+              {group.items.filter((f) => records[f]?.level === "N").length
+                ? `${group.items.filter((f) => records[f]?.level === "N").length} at N`
+                : ""}
+            </Box>
+          </ListSubheader>,
+          ...group.items.map((field) => {
           const record = records[field];
           return (
             <ListItem
@@ -208,7 +236,8 @@ const MaintenanceEditor = ({ vehicle }) => {
               </ListItemButton>
             </ListItem>
           );
-        })}
+        }),
+        ])}
       </List>
 
       <ConfirmDialog

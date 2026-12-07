@@ -42,6 +42,9 @@ const ALLOWED = [
   { method: "PUT", re: /^\/criteria$/ },
 ];
 
+// one-tap follow-ups shown above the input once a chat has started
+const QUICK = ["How many are down?", "What's on tasking?", "Top problems", "Undo"];
+
 const SUGGESTIONS = {
   admin: [
     "How do I import the commanders' Excel files?",
@@ -361,6 +364,13 @@ const Assistant = () => {
         <div ref={bottom} />
       </Box>
 
+      {items.length > 0 && !busy && (
+        <Box sx={{ display: "flex", gap: 0.75, px: 1.25, pt: 1, overflowX: "auto", "&::-webkit-scrollbar": { display: "none" } }}>
+          {QUICK.map((s) => (
+            <Chip key={s} label={s} size="small" variant="outlined" color="secondary" onClick={() => send(s)} sx={{ flexShrink: 0 }} />
+          ))}
+        </Box>
+      )}
       <Box
         component="form"
         onSubmit={(e) => {

@@ -19,7 +19,7 @@ import {
 import { DataGrid } from "../../components/DataGrid";
 import Header from "../../components/Header";
 import StatBox from "../../components/StatBox";
-import VehicleFilters, { EMPTY_FILTERS, filterVehicles } from "../../components/VehicleFilters";
+import VehicleFilters, { EMPTY_FILTERS, filterVehicles, useSavedFilters } from "../../components/VehicleFilters";
 import { DeployChip, ReasonChips } from "../../components/Chips";
 import { tokens } from "../../theme";
 import { useAuth } from "../../auth/AuthContext";
@@ -163,7 +163,7 @@ const Serviceable = () => {
   const colors = tokens(theme.palette.mode);
   const { isAdmin } = useAuth();
   const { vehicles, loading, error, deployOf } = useVehicles();
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [filters, setFilters] = useSavedFilters("serviceable");
   // the stat boxes double as Availability buttons: the box for the chosen
   // availability glows ("Not available" lights DEPLOYED and UNAVAILABLE);
   // click a box to show only those vehicles, click it again (or Vehicles) for all
