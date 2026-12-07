@@ -44,7 +44,12 @@ export const HELP_GUIDE = `
 - Edit: pencil icon on a row (MID, type, remarks). Delete: bin icon, or tick rows -> Delete selected.
 - Click a vehicle row to open its details: status and why, blocked fields (who set them, when),
   maintenance items, bookings, remarks, with buttons to edit each part or book it.
-- Admin only: tick vehicles -> "Assign to" an account; "Import from Excel"; everyone: "Export to Excel".
+- Admin only: tick vehicles -> "Assign to" an account. "Import from Excel" and "Remove all vehicles" are in the
+  "⋯" (More actions) button next to Refresh. Everyone: "Export to Excel".
+- Admin: worksheet tabs above the table (All, one per commander's worksheet, Unassigned) - click one to show only
+  that worksheet's vehicles, like clicking a sheet tab in Excel.
+- Click a stat box (AVAILABLE / DEPLOYED / UNAVAILABLE) to filter by it; click it again to show everything.
+- Filters are remembered on that browser (Manage Vehicles and Serviceable Vehicle keep their own); "Clear filters" resets them.
 - "View: Calendar" switches the table to the booking calendar (see Calendar).
 
 ### Calendar (Manage Vehicles -> View: Calendar)
@@ -64,8 +69,14 @@ export const HELP_GUIDE = `
 - Vehicles on tasking grouped by the TASKING value (count, types, MIDs), plus a "Not available because" table.
 
 ### Edit Maintenance Level (everyone)
-- Pick a vehicle type and MID (search box), tick items (AVI SLIP, MLC, TYRES...), choose Y or N, add a remark,
-  Apply. Clear one item or all. Items ignored for the vehicle's type are marked.
+- Pick a vehicle type and MID (search box - matching vehicles glow), tick items, choose Y or N in the bar at the
+  bottom of the screen (it follows you down the list), add a remark, Apply. A green message shows the vehicle's new status.
+- Items are grouped: Documents (AVI SLIP, VC STICKER, MLC, P-PLATE, KEY/FUEL TAG), Body (CANOPY, CUSHION COVER,
+  SEATS CONDITION, CLEANINESS), Safety (SAFETY BELTS / STRAP, FE, WHEEL-CHOKE, TYRES), Equipment (BII TOOL, AIRCON, IVC, IVC 2).
+  Each heading shows how many are at N.
+- Blank items that count glow RED ("blank - needs Y / N"), and vehicles with them glow red in the list with an
+  "x blank" badge. Show: "With blank items" lists only those. Items disregarded for the type are left alone.
+- Clear one item (red bin button on its row) or all. Items ignored for the vehicle's type are marked.
 
 ### Edit Blocked Vehicles (everyone)
 - Pick a vehicle, tick fields (TASKING, OVERSEAS, VOR STATUS...), pick a value from the drop-down
@@ -75,6 +86,10 @@ export const HELP_GUIDE = `
 ### Fleet Commander Dashboard (everyone)
 - Your own fleet: available / deployed / on tasking / unavailable totals, readiness %, tasking groups,
   per-type table, not available (and why), blocked fields, items N.
+- "To do": how many vehicles were checked (updated) in the last 14 days, plus jobs to click: vehicles with an
+  item at N, vehicles not updated in 14+ days, vehicles with blank items (disregarded items don't count).
+- "What's holding vehicles back": the top reasons vehicles are unavailable and how many of them the top 3 cover.
+- When every vehicle is ready: "All N vehicles ready. Nice work."
 
 ### Manage Disregards (everyone)
 - Pick a vehicle type, tick the criteria to IGNORE for that type, Save. Shows who changed it last.
@@ -89,6 +104,33 @@ export const HELP_GUIDE = `
 
 ### Accounts (Admin)
 - Add, edit, reset password, change role, link worksheets, delete (and move their vehicles). Deleted accounts can be restored.
+- Worksheets section: every worksheet, its vehicles and who manages it. "Rename / hand over" renames a worksheet
+  everywhere and (optionally) hands it and its vehicles to the next Fleet Commander - e.g. when a commander changes.
+  Excel files that still use the old tab name keep importing into the renamed worksheet.
+
+### Key Press (KHATIB only, beta)
+- The KTN EKMS key presses: 4 boxes (KHATIB CAMP_28, 29, 30, 31), 84 slots each. Each vehicle's key has a box and slot.
+- KEY IN = the key is in the key press. KEY OUT = it's out; the vehicle's Remarks from Manage Vehicles are copied onto it.
+- Where the key should be comes from the vehicle's status: WORKSHOP (VOR, WORKSHOP, SVC STATUS that blocks, or a
+  servicing / maintenance booking today), ICT, DUTY (tasking, self drive, TLOAN, overseas). Anything else: key IN.
+- DETAIL: an AVAILABLE vehicle's key taken out by hand (driver / vehicle detail) - it never counts as outstanding.
+- Boxes at the top: Key slots taken (of 336), Key in (= slots taken - key out), Key out, Outstanding.
+  Each box (CAMP_28...) shows "slots with key in / slots taken" and a map of every slot: green = in, amber = out,
+  dashed = empty, red edge = outstanding. Click a square to find that vehicle. DUTY / DETAIL / ICT / WORKSHOP boxes count keys out.
+- Outstanding = the key press doesn't match Manage Vehicles. Every day: make Outstanding 0, then "Mark today's check done".
+- Key out by hand: All slots tab (search for the MID) -> "Key out" -> it shows which box and slot to take the key
+  from -> pick Out for (DETAIL for an available vehicle) -> remarks -> Key out. "Key in" when it's back.
+- When a vehicle's status changes (Edit Blocked, the vehicle pop-up or this assistant), ARGUS asks whether its key
+  was taken out / put back before saving: Yes (save + record the key), Not yet (save only), Cancel.
+- When a vehicle is indented (a new calendar booking), it lists each vehicle's box and slot and asks to key them out.
+- Tabs: Outstanding, Keys out, All slots, History (every key in / out, daily check, slot edit and on/off switch:
+  who and when). A search bar filters every tab (MID, type, remarks, CAMP_31, slot...).
+- Super Admin: "Set all key slots from Manage Vehicles" (first-time setup), "Edit a slot" on All slots, and the
+  BETA switch "Key Press on / off" (off hides the page from commanders and stops the key questions).
+
+## Tips and updates
+- Some pages show a one-line tip; "Got it" hides it for good.
+- "A new version of ARGUS is ready - Reload" appears when an update has gone live: press Reload.
 
 ## Importing Excel (Admin): Manage Vehicles -> Import from Excel
 One import does everything the Excel macros used to do - no need to import into the macro workbook first.
@@ -118,6 +160,8 @@ One import does everything the Excel macros used to do - no need to import into 
 - Answers how-to questions, looks up live fleet data, and can prepare changes (set a blocked field, set a Y/N item,
   edit remarks/type, add a vehicle, make a booking). Every change is shown as a card and is only saved when
   the user presses Confirm. It cannot delete vehicles or change accounts.
+- Key press (KHATIB): "where is the key for 21717?", "which keys are out?", "outstanding keys", "key press summary",
+  "key out 22028 for detail", "key in 22028" (key in / out are cards to confirm too).
 - Things to type: "how many vehicles are unavailable?", "which 6 TON GS are down?", "why is 21714 unavailable?",
   "set 21714 aircon N", "put 21717 on tasking XCA", "clear VOR on 21718", "book 21714 for tasking XCA tomorrow",
   "book 21714 servicing 12/11 to 14/11".

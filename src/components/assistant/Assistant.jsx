@@ -40,6 +40,7 @@ const ALLOWED = [
   { method: "POST", re: /^\/events$/ },
   { method: "PUT", re: /^\/disregards$/ },
   { method: "PUT", re: /^\/criteria$/ },
+  { method: "POST", re: /^\/keys\/move$/ },
 ];
 
 // one-tap follow-ups shown above the input once a chat has started

@@ -22,6 +22,7 @@ import {
   DEPLOYED_FIELDS,
 } from "../shared/config.js";
 import { deployability, reasonText, statusLabel, disregardsFor } from "../shared/deployability.js";
+import { keyCategory } from "../shared/keys.js";
 import { eventsByVehicleOn, isIsoDate } from "../shared/schedule.js";
 import { titlesMatch, normalizeTitle } from "../shared/titles.js";
 
@@ -195,6 +196,34 @@ const TOOLS = [
       required: ["kind", "title", "start", "mids"],
     },
   },
+  {
+    name: "key_press",
+    description:
+      "KHATIB key press (EKMS): where a vehicle's key is (box + slot, KEY IN / KEY OUT, out for DUTY / DETAIL / ICT / WORKSHOP, remarks), " +
+      "or a list: out, outstanding (key press disagrees with Manage Vehicles), detail, duty, ict, workshop, in. No mid and no list = summary per box.",
+    input_schema: {
+      type: "object",
+      properties: {
+        mid: MID_PROP,
+        list: { type: "string", enum: ["summary", "out", "outstanding", "detail", "duty", "ict", "workshop", "in"] },
+      },
+    },
+  },
+  {
+    name: "propose_key_move",
+    description:
+      "Prepare (NOT save) a key in / key out for one vehicle; user confirms. to: out|in. category (key out): DUTY, DETAIL (available vehicle taken out by hand), ICT or WORKSHOP - default from its status, else DETAIL. remarks default = the vehicle's remarks.",
+    input_schema: {
+      type: "object",
+      properties: {
+        mid: MID_PROP,
+        to: { type: "string", enum: ["out", "in"] },
+        category: { type: "string", enum: ["DUTY", "DETAIL", "ICT", "WORKSHOP"] },
+        remarks: { type: "string" },
+      },
+      required: ["mid", "to"],
+    },
+  },
 ];
 
 // ---------------------------------------------------------------- which service answers
@@ -252,6 +281,9 @@ const systemText = ({ user, today, page, nodeName, prev, withGuide = true, names
   (!names || names.includes("analyse_fleet")
     ? "For comparisons, rankings, 'which commander/type has most', breakdowns or 'analyse' call analyse_fleet (one call), not many searches. "
     : "") +
+  (!names || names.includes("key_press")
+    ? "KEY PRESS (KHATIB only): every vehicle's key sits in a box (KHATIB CAMP_28-31) and slot. Use key_press for where a key is / which keys are out / outstanding; propose_key_move to key in / out (the user confirms). DETAIL = an available vehicle's key taken out by hand. "
+    : "") +
   "Understand loose wording: 6 tonner = 6 TON, luv = AGILIS AUTO (LUV), u/s / down / not ava = unavailable, svc = serviceable/available. " +
   "Answer style: first line = the direct answer with the key number; then up to 8 short bullets (most important first); if there is more, say how many more and offer to list them. " +
   "Use **bold** for numbers/MIDs and '- ' bullets, no tables. " +
@@ -291,6 +323,7 @@ const TOOL_GROUPS = [
   { tools: ["analyse_fleet"], re: /\b(compar|most|least|rank|top|worst|best|breakdown|per|each|analy|by (type|commander|reason|worksheet)|which (commander|type|worksheet)s?|trend|summary|overview|readiness)/i },
   { tools: ["list_bookings", "propose_booking"], re: /\b(book|booking|calendar|schedul|reserve|tomorrow|tmr|next (week|month)|from .* to |until|mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}[/-]\d{1,2})/i },
   { tools: ["propose_vehicle_change", "propose_new_vehicle", "get_rules"], re: /\b(set|mark|change|update|put|make|clear|remove|unblock|release|reset|assign|send|move|add|new vehicle|create|fix|to [yn]\b|is now|[yn]$)/i },
+  { tools: ["key_press", "propose_key_move"], re: /\b(keys?|key ?press|keypress|ekms|slots?|key(ed)? (in|out)|detail)\b/i },
   { tools: ["propose_disregard", "propose_criteria", "get_rules"], re: /\b(disregard|ignore|don'?t count|do not count|not count|stop counting|count\w* .*again|criteri|rules?|fields?|items?)/i },
 ];
 const CORE_TOOLS = ["search_vehicles", "fleet_summary", "get_vehicle"];
@@ -460,7 +493,7 @@ async function runOpenAIModel({ provider, model, user, today, history, tools, pa
 
 // the context the app sends back: only known shapes, small, never trusted for permissions
 // (every change it leads to is checked again, and saved only after the user confirms)
-const TOOL_NAMES = new Set(["propose_vehicle_change", "propose_new_vehicle", "propose_booking", "propose_disregard", "propose_criteria"]);
+const TOOL_NAMES = new Set(["propose_vehicle_change", "propose_new_vehicle", "propose_booking", "propose_disregard", "propose_criteria", "propose_key_move"]);
 export function cleanContext(c) {
   if (!c || typeof c !== "object") return null;
   const str = (x, n = 40) => (typeof x === "string" ? x.slice(0, n) : undefined);
@@ -504,7 +537,7 @@ export function isSimple(question, prev) {
 // ---------------------------------------------------------------- the routes
 
 export function assistantRoutes(ctx) {
-  const { D, route, fail, canSeeVehicle, vehicleOut, patchedVehicle, newVehicle, checkedEvent, canSeeEvent, nodeName } = ctx;
+  const { D, route, fail, canSeeVehicle, vehicleOut, patchedVehicle, newVehicle, checkedEvent, canSeeEvent, nodeName, node } = ctx;
 
   async function chat({ user, body }) {
 
@@ -787,7 +820,118 @@ export function assistantRoutes(ctx) {
       }
     };
 
+    // ---- key press (KHATIB EKMS)
+    const keyPressOn = () => node === "ktn" && (D.keyPresses?.length ?? 0) > 0 && D.keyPressEnabled !== false;
+    const keyOff = () =>
+      node !== "ktn" ? "The key press is only for the KHATIB node." : "The key press is switched off (beta) - the Super Admin can switch it on.";
+    const keyRowsNow = () => {
+      const booked = new Set();
+      for (const e of D.events ?? []) {
+        if (["tasking", "servicing", "maintenance"].includes(e.kind) && (e.end || e.start) >= today) for (const id of e.vehicleIds ?? []) booked.add(id);
+      }
+      const rows = [];
+      for (const p of D.keyPresses ?? []) {
+        for (const s of p.slots) {
+          const v = visible.find((x) => x.mid === s.mid) ?? null;
+          if (!v && user.role !== "admin") continue;
+          const want = v ? keyCategory(statusOf(v)) : { category: null, reason: "" };
+          const rec = D.keys?.[s.mid] ?? { state: "in" };
+          const expected = want.category ? "out" : "in";
+          const outstanding = !!v && expected !== rec.state && !(rec.state === "out" && expected === "in" && (rec.category === "DETAIL" || booked.has(v.id)));
+          rows.push({
+            mid: s.mid,
+            type: s.type,
+            box: p.name,
+            slot: s.slot,
+            key: rec.state === "out" ? "KEY OUT" : "KEY IN",
+            outFor: rec.state === "out" ? rec.category ?? "" : "",
+            remarks: rec.state === "out" ? rec.remarks || rec.reason || "" : v?.remarks ?? "",
+            since: rec.state === "out" ? rec.at ?? "" : "",
+            by: rec.state === "out" ? rec.by ?? "" : "",
+            shouldBe: expected === "out" ? `KEY OUT (${want.category}${want.reason ? `: ${want.reason}` : ""})` : "KEY IN",
+            status: v ? statusLabel(statusOf(v).status) : "not in the fleet",
+            outstanding,
+            _v: v,
+            _want: want,
+            _rec: rec,
+          });
+        }
+      }
+      return rows;
+    };
+    const keyOut = (r) => {
+      const { _v, _want, _rec, ...rest } = r;
+      return rest;
+    };
+
     const handlers = {
+      key_press({ mid, list } = {}) {
+        if (!keyPressOn()) return { error: keyOff() };
+        const rows = keyRowsNow();
+        if (mid) {
+          const key = String(mid).trim().toUpperCase();
+          const r = rows.find((x) => x.mid === key);
+          return r ? { vehicle: keyOut(r) } : { error: `${key} has no key press slot${byMid(key) ? "" : " (or isn't one of this user's vehicles)"}.` };
+        }
+        const out = rows.filter((r) => r.key === "KEY OUT");
+        const totals = {
+          slotsTaken: rows.length,
+          keyIn: rows.length - out.length,
+          keyOut: out.length,
+          outstanding: rows.filter((r) => r.outstanding).length,
+          byOutFor: Object.fromEntries(["DUTY", "DETAIL", "ICT", "WORKSHOP"].map((c) => [c, out.filter((r) => r.outFor === c).length])),
+          boxes: (D.keyPresses ?? []).map((p) => {
+            const r = rows.filter((x) => x.box === p.name);
+            const o = r.filter((x) => x.key === "KEY OUT").length;
+            return { box: p.name, slots: p.size || 84, taken: r.length, keyIn: r.length - o, keyOut: o, outstanding: r.filter((x) => x.outstanding).length };
+          }),
+          lastCheck: D.keyCheck ? `${D.keyCheck.at} by ${D.keyCheck.by}` : "never",
+        };
+        const pick = {
+          out: (r) => r.key === "KEY OUT",
+          outstanding: (r) => r.outstanding,
+          detail: (r) => r.outFor === "DETAIL",
+          duty: (r) => r.outFor === "DUTY",
+          ict: (r) => r.outFor === "ICT",
+          workshop: (r) => r.outFor === "WORKSHOP",
+          in: (r) => r.key === "KEY IN",
+        }[list];
+        if (!pick) return { totals };
+        const found = rows.filter(pick);
+        return { list, found: found.length, shown: Math.min(found.length, 40), vehicles: found.slice(0, 40).map(keyOut), totals };
+      },
+
+      propose_key_move({ mid, to, category, remarks } = {}) {
+        if (!keyPressOn()) return { error: keyOff() };
+        if (actions.length >= MAX_ACTIONS) return { error: `At most ${MAX_ACTIONS} changes in one go.` };
+        const key = String(mid ?? "").trim().toUpperCase();
+        const r = keyRowsNow().find((x) => x.mid === key);
+        if (!r) return { error: `${key} has no key press slot that this user can see.` };
+        const dir = to === "in" ? "in" : "out";
+        if ((r._rec.state ?? "in") === dir) return { error: `${key}'s key is already ${dir === "out" ? "OUT" : "IN"} (${r.box} slot ${r.slot}).` };
+        const cat = dir === "out" ? (["DUTY", "DETAIL", "ICT", "WORKSHOP"].includes(String(category).toUpperCase()) ? String(category).toUpperCase() : r._want.category || "DETAIL") : null;
+        const rem = dir === "out" ? String(remarks ?? "").trim() || r._v?.remarks || r._want.reason || cat : "";
+        const reason = dir === "out" ? (cat === "DETAIL" ? "DETAIL" : r._want.reason || cat) : "";
+        const where = `${r.box.replace("KHATIB ", "")} · Slot ${r.slot}`;
+        const action = {
+          id: `a${actions.length + 1}`,
+          kind: "key",
+          title: `Key ${dir.toUpperCase()}: ${key} (${r.type}) · ${where}${dir === "out" ? ` · ${cat}` : ""}`,
+          changes: [
+            { field: dir === "out" ? "Take it from" : "Put it back in", from: "", to: where },
+            { field: "Key", from: dir === "out" ? "IN" : `OUT${r._rec.category ? ` (${r._rec.category})` : ""}`, to: dir === "out" ? "OUT" : "IN" },
+            ...(dir === "out" ? [{ field: "Out for", from: "", to: cat }, { field: "Remarks", from: "", to: rem }] : []),
+          ],
+          request: { method: "POST", path: "/keys/move", body: { mid: key, to: dir, category: cat, reason, remarks: rem, note: "From the assistant" } },
+        };
+        actions.push(action);
+        rememberAction("propose_key_move", { mid: key, to: dir, category: cat ?? undefined }, {
+          tool: "propose_key_move",
+          input: { mid: key, to: dir === "out" ? "in" : "out", category: r._rec.category ?? undefined, remarks: r._rec.remarks ?? undefined },
+        });
+        return { prepared: true, card: action.title, where, outFor: cat, remarks: rem, note: "Waiting for the user to press Confirm - NOT saved yet." };
+      },
+
       // (built-in assistant only) every vehicle type this user can see - not remembered as a "list"
       _types() {
         return [...new Set(visible.map((v) => v.type))];

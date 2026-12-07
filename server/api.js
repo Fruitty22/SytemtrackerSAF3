@@ -1604,6 +1604,7 @@ export function createApi({ store = createStore() } = {}) {
       ...assistantRoutes({
         D,
         nodeName: nodeByKey(node)?.name ?? node,
+        node,
         route,
         fail,
         canSeeVehicle,

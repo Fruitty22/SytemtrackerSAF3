@@ -182,6 +182,9 @@ export function runBuiltin({ question, tools, today, user, prev = null }) {
   const GLOSSARY = [
     [/^(deployed|available|unavailable|ava|not ava|status|serviceable)/, "Vehicle status (how AVAILABLE / NOT AVAILABLE is worked out - same as the Excel criteria)"],
     [/^disregard/, "Manage Disregards (everyone)"],
+    [/^(key ?press|keypress|ekms|key in|key out|detail|outstanding)/, "Key Press (KHATIB only, beta)"],
+    [/^(to do|todo|what's holding)/, "Fleet Commander Dashboard (everyone)"],
+    [/^(hand ?over|rename worksheet)/, "Accounts (Admin)"],
     [/^criteri/, "Manage Criteria (Admin)"],
     [/^(blocked|blocked field|vor|vor status|tasking|standby|tloan|self drive|overseas)/, "Vehicle status (how AVAILABLE / NOT AVAILABLE is worked out - same as the Excel criteria)"],
     [/^(maintenance|item|y\/?n|maintenance item)/, "Vehicle status (how AVAILABLE / NOT AVAILABLE is worked out - same as the Excel criteria)"],
@@ -211,6 +214,56 @@ export function runBuiltin({ question, tools, today, user, prev = null }) {
   const unknownMids = candidates.filter((m) => /^\d{3,7}$/.test(m) && !known.includes(m));
   const fields = findFields(text);
   for (const f of fields) if (f.fuzzy) NOTES.push(`read "${f.fuzzy}" as ${f.name}`);
+
+  // ---- key press (KHATIB): "where is the key for 21717", "which keys are out", "key out 22028 for detail"
+  const keyTalk = /\b(keys?|key ?press|keypress|ekms|slots?)\b/i.test(lower) || /\bkey(ed)?\s*(in|out)\b/i.test(lower);
+  if (keyTalk && !/\bhow (do|can|to|does)\b/i.test(lower) && h.key_press) {
+    const mids = candidates.filter((m) => /^\d{3,7}$/.test(m));
+    const move = /\bkey(?:ed)?\s*(out|in)\b/i.exec(lower) ?? /\b(take|book|draw|sign)\s+(?:out\s+)?(?:the\s+)?keys?\b.*?\b(out)\b/i.exec(lower) ?? /\b(return|put back|book in|sign in)\b/i.exec(lower);
+    if (move && mids.length && /\b(key|keys|keyed)\b/i.test(lower)) {
+      const to = /\b(in|return|put back|book in|sign in)\b/i.test(move[0]) && !/\bout\b/i.test(move[0]) ? "in" : "out";
+      const category = /\bdetail\b/i.test(lower) ? "DETAIL" : /\bict\b/i.test(lower) ? "ICT" : /\bworkshop|vor\b/i.test(lower) ? "WORKSHOP" : /\b(duty|tasking)\b/i.test(lower) ? "DUTY" : undefined;
+      const remarks = /\b(?:for|remarks?:?)\s+(?!detail\b|duty\b|ict\b|workshop\b)(.{3,60})$/i.exec(text)?.[1]?.trim();
+      const lines = [];
+      for (const mid of mids.slice(0, 10)) {
+        const r = h.propose_key_move({ mid, to, category, remarks });
+        lines.push(r.error ? `- ${r.error}` : `- **${mid}**: ${to === "out" ? `take it from **${r.where}**, out for **${r.outFor}**` : `put it back in **${r.where}**`}`);
+      }
+      return reply(`Here's the key ${to} - check and press **Confirm** to save.\n${lines.join("\n")}`);
+    }
+    if (mids.length) {
+      const lines = mids.slice(0, 8).map((mid) => {
+        const r = h.key_press({ mid });
+        if (r.error) return `- ${r.error}`;
+        const v = r.vehicle;
+        return `- **${v.mid}** (${v.type}): **${v.box.replace("KHATIB ", "")} · Slot ${v.slot}** - **${v.key}**${v.outFor ? ` for ${v.outFor}` : ""}${v.remarks ? ` · ${v.remarks}` : ""}${v.outstanding ? ` · outstanding: should be ${v.shouldBe}` : ""}`;
+      });
+      return reply(lines.join("\n"));
+    }
+    const list = /\boutstanding|mismatch|don'?t match|wrong\b/i.test(lower) ? "outstanding"
+      : /\bdetail\b/i.test(lower) ? "detail"
+      : /\bict\b/i.test(lower) ? "ict"
+      : /\bworkshop\b/i.test(lower) ? "workshop"
+      : /\b(duty|tasking)\b/i.test(lower) ? "duty"
+      : /\b(out|taken|drawn)\b/i.test(lower) && !/\bhow many\b/i.test(lower) ? "out"
+      : "summary";
+    const r = h.key_press({ list });
+    if (r.error) return reply(r.error);
+    const t = r.totals;
+    const head =
+      `**${t.keyIn}** of **${t.slotsTaken}** key slots have the key in, **${t.keyOut}** out` +
+      ` (DUTY ${t.byOutFor.DUTY}, DETAIL ${t.byOutFor.DETAIL}, ICT ${t.byOutFor.ICT}, WORKSHOP ${t.byOutFor.WORKSHOP}). **${t.outstanding}** outstanding.`;
+    if (list === "summary") {
+      return reply(
+        [head, ...t.boxes.map((b) => `- **${b.box.replace("KHATIB ", "")}**: ${b.keyIn} / ${b.taken} in (${b.slots} slots)${b.outstanding ? ` · ${b.outstanding} outstanding` : ""}`), `Last daily check: ${t.lastCheck}`].join("\n")
+      );
+    }
+    if (!r.found) return reply(`${head}\n\nNo ${list === "out" ? "keys out" : `${list} keys`} right now.`);
+    const rows = r.vehicles.map(
+      (v) => `- **${v.mid}** ${v.type} · ${v.box.replace("KHATIB ", "")} slot ${v.slot}${list === "outstanding" ? ` · key press: ${v.key}, should be ${v.shouldBe}` : `${v.outFor ? ` · ${v.outFor}` : ""}${v.remarks ? ` · ${v.remarks}` : ""}`}`
+    );
+    return reply(`**${r.found}** ${list === "out" ? "key(s) out" : `${list} key(s)`}:\n${rows.join("\n")}${r.found > r.shown ? `\n...and ${r.found - r.shown} more.` : ""}`);
+  }
 
   // ---- follow-ups on the last change: "undo", "same for luv", "do the same for 21718"
   const last = prev?.lastAction;

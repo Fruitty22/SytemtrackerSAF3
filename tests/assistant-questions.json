@@ -771,6 +771,85 @@
      }
     }
    ]
+  },
+  {
+   "name": "key press: where is a key",
+   "steps": [
+    {
+     "ask": "where is the key for 21717",
+     "expect": {
+      "replyHas": [
+       "CAMP_31",
+       "Slot 60",
+       "KEY IN"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "key press: summary",
+   "steps": [
+    {
+     "ask": "key press summary",
+     "expect": {
+      "replyHas": [
+       "key slots",
+       "CAMP_28",
+       "CAMP_31"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "key press: key out for detail, then in",
+   "steps": [
+    {
+     "ask": "key out 22028 for detail",
+     "confirm": true,
+     "expect": {
+      "cards": 1,
+      "cardsHave": [
+       "Key OUT",
+       "DETAIL",
+       "CAMP_31"
+      ]
+     }
+    },
+    {
+     "ask": "which keys are out",
+     "expect": {
+      "replyHas": [
+       "22028",
+       "DETAIL"
+      ]
+     }
+    },
+    {
+     "ask": "key in 22028",
+     "expect": {
+      "cards": 1,
+      "cardsHave": [
+       "Key IN"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "key press: how to",
+   "steps": [
+    {
+     "ask": "how do I key out a vehicle for a detail",
+     "expect": {
+      "replyHas": [
+       "Key out",
+       "DETAIL"
+      ]
+     }
+    }
+   ]
   }
  ]
 }
