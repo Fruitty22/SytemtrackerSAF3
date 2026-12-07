@@ -204,6 +204,9 @@ export function createApi({ store = createStore() } = {}) {
     // someone has already set (even to "nothing ignored") is left alone.
     D.disregards ??= {};
     D.disregardsUpdated ??= {};
+    // worksheets renamed in the app (old name key -> current name), so a
+    // workbook that still uses the old tab name keeps matching
+    D.sheetRenames ??= {};
     let addedDefaults = false;
     for (const [type, fields] of Object.entries(DEFAULT_DISREGARDS)) {
       if (!(type in D.disregards)) {
@@ -354,6 +357,12 @@ export function createApi({ store = createStore() } = {}) {
       });
       return moved;
     }
+
+    // A worksheet name as the app knows it now (follows renames)
+    const currentSheet = (name) => {
+      const clean = text(name, 31);
+      return (clean && D.sheetRenames?.[sheetKey(clean)]) || clean;
+    };
 
     // `user` no longer has `sheet`: the vehicles they owned from it go to someone
     // still on that sheet, or become Unassigned
@@ -926,6 +935,7 @@ export function createApi({ store = createStore() } = {}) {
             canJoin: !mine && linked.length > 0 && nameInSheet(user.name, s.name),
           };
         }),
+        renames: D.sheetRenames ?? {},
       })),
 
       // "This sheet is mine": link it to your account and take its vehicles.
@@ -958,6 +968,109 @@ export function createApi({ store = createStore() } = {}) {
         releaseSheet(user, body.sheet);
         db.save();
         return { user: publicUser(user) };
+      }),
+
+      // ---------------- worksheet overview + rename / hand over (Admin, Accounts page)
+      route("GET", "/api/sheets/overview", "admin", () => {
+        const byKey = new Map();
+        const add = (name) => {
+          if (!name || isGeneralSheet(name)) return null;
+          const key = sheetKey(name);
+          if (!byKey.has(key)) byKey.set(key, { name, vehicles: 0, inImport: false });
+          return byKey.get(key);
+        };
+        for (const s of D.sheets ?? []) add(s.name).inImport = true;
+        for (const u of D.users) for (const s of u.sheets ?? []) add(s);
+        for (const v of D.vehicles) if (v.sourceSheet) { const e = add(v.sourceSheet); if (e) e.vehicles += 1; }
+        const formerNames = {};
+        for (const [oldKey, to] of Object.entries(D.sheetRenames ?? {})) (formerNames[sheetKey(to)] ??= []).push(oldKey);
+        return {
+          sheets: [...byKey.values()]
+            .map((e) => ({
+              ...e,
+              managers: sheetUsers(e.name).map((u) => ({ id: u.id, name: u.name })),
+              renamedFrom: formerNames[sheetKey(e.name)]?.length ?? 0,
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        };
+      }),
+
+      // Rename a worksheet everywhere (accounts, vehicles, the import list), and
+      // optionally hand it - and its vehicles - over to another account.
+      // body: { from, to, handoverTo?: userId }
+      route("POST", "/api/sheets/rename", "admin", ({ body, user: me }) => {
+        const from = text(body.from, 100);
+        const to = text(body.to, 100);
+        if (!from) fail(400, "Which worksheet?");
+        if (!to) fail(400, "Type the new worksheet name.");
+        if (to.length > 31) fail(400, "Excel worksheet names can be at most 31 characters.");
+        if (/[\\/?*:[\]]/.test(to)) fail(400, "Worksheet names can't contain \\ / ? * : [ or ].");
+        if (isGeneralSheet(to)) fail(400, `"${to}" is a whole-fleet sheet name - choose another name.`);
+        const fromKey = sheetKey(from);
+        const toKey = sheetKey(to);
+        const known =
+          (D.sheets ?? []).some((s) => sheetKey(s.name) === fromKey) ||
+          D.users.some((u) => linksSheet(u, from)) ||
+          D.vehicles.some((v) => v.sourceSheet && sheetKey(v.sourceSheet) === fromKey);
+        if (!known) fail(404, `There's no worksheet called "${from}".`);
+        if (toKey !== fromKey) {
+          const clash =
+            (D.sheets ?? []).some((s) => sheetKey(s.name) === toKey) ||
+            D.users.some((u) => linksSheet(u, to)) ||
+            D.vehicles.some((v) => v.sourceSheet && sheetKey(v.sourceSheet) === toKey);
+          if (clash) fail(409, `There's already a worksheet called "${to}". Choose another name.`);
+        }
+        const target = body.handoverTo ? findUser(body.handoverTo) : null;
+        if (body.handoverTo && !target) fail(400, "That account doesn't exist any more.");
+
+        const before = sheetUsers(from); // who managed it before
+        const at = now();
+        const isFrom = (name) => sheetKey(name) === fromKey;
+
+        // 1. the name, everywhere
+        for (const s of D.sheets ?? []) if (isFrom(s.name)) s.name = to;
+        for (const u of D.users) if (u.sheets?.some(isFrom)) u.sheets = cleanSheets(u.sheets.map((s) => (isFrom(s) ? to : s)));
+        let vehicles = 0;
+        D.vehicles = D.vehicles.map((v) => {
+          if (!v.sourceSheet || !isFrom(v.sourceSheet)) return v;
+          vehicles += 1;
+          return { ...v, sourceSheet: to };
+        });
+        // remember the old name (and follow earlier renames to the new one)
+        if (toKey !== fromKey) {
+          for (const [k, v] of Object.entries(D.sheetRenames)) if (sheetKey(v) === fromKey) D.sheetRenames[k] = to;
+          D.sheetRenames[fromKey] = to;
+          delete D.sheetRenames[toKey]; // renamed back to an old name
+        } else {
+          for (const [k, v] of Object.entries(D.sheetRenames)) if (sheetKey(v) === fromKey) D.sheetRenames[k] = to;
+        }
+
+        // 2. hand over: the new account takes the sheet and its vehicles
+        let moved = 0;
+        if (target) {
+          const previous = new Set(before.map((u) => u.id));
+          for (const u of before) {
+            if (u.id !== target.id) u.sheets = (u.sheets ?? []).filter((s) => sheetKey(s) !== toKey);
+          }
+          if (!linksSheet(target, to)) target.sheets = cleanSheets([...(target.sheets ?? []), to]);
+          D.vehicles = D.vehicles.map((v) => {
+            if (!v.sourceSheet || sheetKey(v.sourceSheet) !== toKey || v.ownerId === target.id) return v;
+            const owner = v.ownerId ? findUser(v.ownerId) : null;
+            // vehicles an Admin gave to some other commander stay with them
+            if (owner && !previous.has(owner.id) && owner.role !== "admin") return v;
+            moved += 1;
+            return { ...v, ownerId: target.id, updatedAt: at, updatedBy: me.name };
+          });
+        }
+        db.save();
+        return {
+          ok: true,
+          name: to,
+          vehicles,
+          moved,
+          handedFrom: target ? before.filter((u) => u.id !== target.id).map((u) => u.name) : [],
+          handedTo: target?.name ?? null,
+        };
       }),
 
       // ---------------- disregards: fields NOT counted for a vehicle type
@@ -1139,7 +1252,7 @@ export function createApi({ store = createStore() } = {}) {
             const mid = cleanMid(row?.mid);
             const ownerId = "ownerId" in (row ?? {}) ? ownerValue(row.ownerId) : user.id;
             if (ownerId && !findUser(ownerId)) fail(400, "The account it was assigned to doesn't exist.");
-            const sheet = text(row.sheet, 31) || null;
+            const sheet = currentSheet(row.sheet) || null;
             const existing = byMid.get(mid);
 
             if (!existing) {
@@ -1184,7 +1297,7 @@ export function createApi({ store = createStore() } = {}) {
           for (const [userId, sheets] of Object.entries(body.sheetLinks)) {
             const target = findUser(userId);
             if (!target) continue;
-            const merged = cleanSheets([...(target.sheets ?? []), ...cleanSheets(sheets)]);
+            const merged = cleanSheets([...(target.sheets ?? []), ...cleanSheets(sheets).map(currentSheet)]);
             if (merged.length !== (target.sheets ?? []).length) {
               target.sheets = merged;
               changedLinks += 1;
@@ -1195,7 +1308,7 @@ export function createApi({ store = createStore() } = {}) {
         // the commanders' sheets in this workbook, so commanders can claim theirs
         if (Array.isArray(body.sheets)) {
           D.sheets = body.sheets
-            .map((s) => ({ name: text(s?.name, 31), vehicles: Number(s?.vehicles) || 0 }))
+            .map((s) => ({ name: currentSheet(s?.name), vehicles: Number(s?.vehicles) || 0 }))
             .filter((s) => s.name && !isGeneralSheet(s.name))
             .slice(0, 200);
           changedLinks += 1;

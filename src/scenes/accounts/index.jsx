@@ -29,6 +29,7 @@ import RestoreOutlinedIcon from "@mui/icons-material/RestoreOutlined";
 import DeleteForeverOutlinedIcon from "@mui/icons-material/DeleteForeverOutlined";
 import Header from "../../components/Header";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import WorksheetsPanel from "./WorksheetsPanel";
 import { tokens, PANEL } from "../../theme";
 import { api } from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
@@ -542,6 +543,8 @@ const Accounts = () => {
           </TextField>
         )}
       </ConfirmDialog>
+
+      <WorksheetsPanel accounts={shownUsers} reloadKey={shownUsers} onChanged={() => refresh()} />
 
       <DeletedAccounts reloadKey={deletedReload} onRestored={refresh} />
     </Box>

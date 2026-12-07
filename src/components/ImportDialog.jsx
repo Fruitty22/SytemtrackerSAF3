@@ -510,6 +510,15 @@ const ImportDialog = ({ onClose }) => {
   const [onDuplicate, setOnDuplicate] = useState("update");
   const [remember, setRemember] = useState(true);
   const [fallbackType, setFallbackType] = useState("");
+  // worksheets renamed on the Accounts page: old tab name key -> current name
+  const renames = useRef({});
+  useEffect(() => {
+    api("/sheets")
+      .then((d) => {
+        renames.current = d.renames ?? {};
+      })
+      .catch(() => {});
+  }, []);
   const [toDelete, setToDelete] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -557,8 +566,10 @@ const ImportDialog = ({ onClose }) => {
         const ownFile = withVehicles.length === 1 && !macroWorkbook;
         for (const s of fileSheets) {
           const named = ownFile && s === withVehicles[0];
-          const name = named || (GENERIC_NAME.test(s.name) && withVehicles.includes(s)) ? baseName(file.name) : s.name;
-          parsed.push({ ...s, name, file: file.name });
+          const raw = named || (GENERIC_NAME.test(s.name) && withVehicles.includes(s)) ? baseName(file.name) : s.name;
+          // a tab still under its old name goes to the renamed worksheet
+          const name = renames.current[sheetKey(raw)] || raw;
+          parsed.push({ ...s, name, file: file.name, ...(name !== raw ? { renamedFrom: raw } : {}) });
         }
       }
       // two files with the same sheet name: number them
