@@ -20,6 +20,7 @@ import Tasking from "./scenes/tasking";
 import Criteria from "./scenes/criteria";
 import KeyPress from "./scenes/keys";
 import KeyGuard from "./components/KeyGuard";
+import UpdateNotice from "./components/UpdateNotice";
 import Assistant from "./components/assistant/Assistant";
 import NodeTransition from "./components/NodeTransition";
 import SlowNotice from "./components/SlowNotice";
@@ -117,6 +118,7 @@ function App() {
         {/* the AI assistant: a chat button on every page */}
         <Assistant key={`assistant-${node?.key}-${user.id}`} />
         <KeyGuard />
+        <UpdateNotice />
       </div>
     );
   }
