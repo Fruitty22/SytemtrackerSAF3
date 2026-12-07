@@ -6,7 +6,7 @@ import { deployability } from "../../shared/deployability.js";
 import { eventsByVehicleOn, isoDate } from "../../shared/schedule.js";
 import { applyCriteria } from "../../shared/criteria.js";
 
-const EMPTY_KEYS = { presses: [], state: {}, history: [], check: null };
+const EMPTY_KEYS = { enabled: false, presses: [], state: {}, history: [], check: null };
 
 // Holds the vehicles this account can see (all of them for an administrator)
 // and, for an administrator, the list of accounts. Every change goes to the
@@ -197,6 +197,7 @@ export function VehiclesProvider({ children }) {
   const confirmKeys = useCallback((items, note) => keyCall("/keys/confirm", { items, note }), [keyCall]);
   const checkKeys = useCallback((outstanding, note) => keyCall("/keys/check", { outstanding, note }), [keyCall]);
   const editKeySlot = useCallback((body) => keyCall("/keys/slot", body, "PUT"), [keyCall]);
+  const setKeyPressEnabled = useCallback((enabled) => keyCall("/keys/enabled", { enabled }, "PUT"), [keyCall]);
 
   const deleteVehicle = useCallback(async (id) => {
     await api(`/vehicles/${id}`, { method: "DELETE" });
@@ -348,11 +349,12 @@ export function VehiclesProvider({ children }) {
       confirmKeys,
       checkKeys,
       editKeySlot,
+      setKeyPressEnabled,
       setSaveGuard,
       setEventGuard,
       deployPreview,
     }),
-    [setEventGuard, keys, moveKey, confirmKeys, checkKeys, editKeySlot, setSaveGuard, deployPreview, vehicles, users, upsertUser, vehicleTypes, disregards, disregardsUpdated, saveDisregards, criteria, saveCriteria, valueMeanings, deployOf, events, today, createEvent, updateEvent, deleteEvent, loading, slow, error, refresh, createVehicle, updateVehicle, deleteVehicle, importVehicles, assignVehicles, deleteVehicles]
+    [setKeyPressEnabled, setEventGuard, keys, moveKey, confirmKeys, checkKeys, editKeySlot, setSaveGuard, deployPreview, vehicles, users, upsertUser, vehicleTypes, disregards, disregardsUpdated, saveDisregards, criteria, saveCriteria, valueMeanings, deployOf, events, today, createEvent, updateEvent, deleteEvent, loading, slow, error, refresh, createVehicle, updateVehicle, deleteVehicle, importVehicles, assignVehicles, deleteVehicles]
   );
 
   return <VehiclesContext.Provider value={value}>{children}</VehiclesContext.Provider>;

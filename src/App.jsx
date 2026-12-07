@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router";
 import { Box, CircularProgress, CssBaseline, ThemeProvider } from "@mui/material";
 import { ColorModeContext, useMode } from "./theme";
 import { useAuth } from "./auth/AuthContext";
+import { useVehicles } from "./data/VehiclesContext";
 import RequireAccess from "./auth/RequireAccess";
 import { canOpen, navItems } from "./navigation";
 import Topbar from "./scenes/global/Topbar";
@@ -54,7 +55,9 @@ const pages = {
 const Pages = () => {
   const { user } = useAuth();
   const { pathname } = useLocation();
-  const allowed = navItems.filter((item) => canOpen(user, item.key));
+  const { keys } = useVehicles();
+  const features = { keyPress: keys.enabled };
+  const allowed = navItems.filter((item) => canOpen(user, item.key, features));
   const active = allowed.find((item) => item.to === pathname);
   const [built, setBuilt] = useState(() => (active ? [active.key] : []));
 
@@ -75,7 +78,7 @@ const Pages = () => {
     // a page this account can't open, or an unknown address
     const known = navItems.find((item) => item.to === pathname);
     return known ? (
-      <RequireAccess access={known.key}>{null}</RequireAccess>
+      <RequireAccess access={known.key} features={features}>{null}</RequireAccess>
     ) : (
       <Navigate to="/" replace />
     );

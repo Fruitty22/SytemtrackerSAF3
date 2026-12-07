@@ -17,6 +17,7 @@ import { tokens, BRAND, glassSurface } from "../../theme";
 import { useAuth } from "../../auth/AuthContext";
 import ArgusBrand from "../../components/ArgusBrand";
 import { canOpen, navSections } from "../../navigation";
+import { useVehicles } from "../../data/VehiclesContext";
 
 const WIDTH = 270;
 const COLLAPSED_WIDTH = 80;
@@ -77,10 +78,12 @@ const SectionTitle = ({ children, collapsed }) => {
 // The page links. Used by the desktop sidebar and by the phone drop-down menu.
 export const NavList = ({ collapsed = false, onNavigate }) => {
   const { user } = useAuth();
+  const { keys } = useVehicles();
+  const features = { keyPress: keys.enabled };
   return (
     <List component="nav" disablePadding sx={{ pl: collapsed ? 0 : "10%" }}>
       {navSections.map((section, index) => {
-        const items = section.items.filter((item) => canOpen(user, item.key));
+        const items = section.items.filter((item) => canOpen(user, item.key, features));
         if (items.length === 0) return null;
         return (
           <Box key={section.title ?? index}>

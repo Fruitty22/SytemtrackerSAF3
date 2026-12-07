@@ -4,10 +4,10 @@ import { canOpen } from "../navigation";
 
 // Wrap a page so only the right kind of account can see it.
 // (The server checks permissions too; this just hides the screen.)
-const RequireAccess = ({ access, children }) => {
+const RequireAccess = ({ access, features, children }) => {
   const { user } = useAuth();
 
-  if (!canOpen(user, access)) {
+  if (!canOpen(user, access, features)) {
     return (
       <Box sx={{ m: { xs: "12px", sm: "20px" } }}>
         <Typography variant="h3">No access</Typography>

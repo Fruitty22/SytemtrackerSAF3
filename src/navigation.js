@@ -71,6 +71,7 @@ export const navSections = [
         icon: KeyOutlinedIcon,
         roles: EVERYONE, // key in / key out, checked against Manage Vehicles
         nodes: ["ktn"], // the KTN EKMS key presses - KHATIB only
+        feature: "keyPress", // beta: can be switched off by the Super Admin
       },
       {
         key: "commander-dashboard",
@@ -120,8 +121,11 @@ export const navItems = navSections.flatMap((section) => section.items);
 
 // Can this user open the page with this key?
 // `nodes` (optional) limits a page to some nodes (e.g. Key Press: KHATIB only).
-export const canOpen = (user, key) => {
+// `feature` (optional): a switched-off feature hides the page from everyone
+// but admins (who keep it, to switch it back on). features = { keyPress: true }
+export const canOpen = (user, key, features = {}) => {
   const item = navItems.find((i) => i.key === key);
   if (!user || !item?.roles.includes(user.role)) return false;
-  return !item.nodes || item.nodes.includes(nodeStore.get());
+  if (item.nodes && !item.nodes.includes(nodeStore.get())) return false;
+  return !item.feature || features[item.feature] !== false || user.role === "admin";
 };

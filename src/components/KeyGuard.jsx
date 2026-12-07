@@ -18,7 +18,7 @@ export default function KeyGuard() {
   const [ask, setAsk] = useState(null);
   const slots = useMemo(() => slotIndex(keys.presses), [keys.presses]);
   const live = useRef({});
-  live.current = { slots, state: keys.state, deployPreview, vehicles, moveKey };
+  live.current = { slots: keys.enabled ? slots : new Map(), state: keys.state, deployPreview, vehicles, moveKey };
   const prompt = (q) => new Promise((resolve) => setAsk({ ...q, resolve }));
 
   useEffect(() => {

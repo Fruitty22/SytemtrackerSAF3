@@ -213,6 +213,7 @@ export function createApi({ store = createStore() } = {}) {
     D.keys ??= {}; // mid -> { state: "in"|"out", category, reason, at, by }
     D.keyHistory ??= []; // newest last
     D.keyCheck ??= null; // { at, by, outstanding }
+    D.keyPressEnabled ??= true; // beta: the Super Admin can switch the whole feature off
     let addedDefaults = false;
     for (const [type, fields] of Object.entries(DEFAULT_DISREGARDS)) {
       if (!(type in D.disregards)) {
@@ -375,6 +376,7 @@ export function createApi({ store = createStore() } = {}) {
     // the key press (EKMS) is KHATIB's only
     const keyPressNode = () => {
       if (node !== "ktn") fail(404, "The key press is only for the KHATIB node.");
+      if (!D.keyPressEnabled) fail(403, "The key press is switched off (beta). The Super Admin can switch it on.");
     };
     const keyLog = (entry) => {
       D.keyHistory.push({ id: crypto.randomUUID(), ...entry });
@@ -1151,6 +1153,15 @@ export function createApi({ store = createStore() } = {}) {
         return { ok: true, check: D.keyCheck };
       }),
 
+      // Super Admin: switch the key press feature on / off (beta)
+      route("PUT", "/api/keys/enabled", "admin", ({ user, body }) => {
+        if (node !== "ktn") fail(404, "The key press is only for the KHATIB node.");
+        D.keyPressEnabled = body.enabled === true;
+        keyLog({ at: now(), by: user.name, action: D.keyPressEnabled ? "switched-on" : "switched-off" });
+        db.save();
+        return { ok: true, enabled: D.keyPressEnabled };
+      }),
+
       // Admin: change one slot (vehicle, type, number of keys, fuel tag) or empty it
       route("PUT", "/api/keys/slot", "admin", ({ user, body }) => {
         keyPressNode();
@@ -1556,8 +1567,8 @@ export function createApi({ store = createStore() } = {}) {
           events: D.events.filter((e) => canSeeEvent(user, e)).map((e) => publicEvent(user, e)),
           keys:
             node === "ktn"
-              ? { presses: D.keyPresses, state: D.keys, history: D.keyHistory.slice(-400), check: D.keyCheck }
-              : { presses: [], state: {}, history: [], check: null },
+              ? { enabled: D.keyPressEnabled, presses: D.keyPresses, state: D.keys, history: D.keyHistory.slice(-400), check: D.keyCheck }
+              : { enabled: false, presses: [], state: {}, history: [], check: null },
         };
         const hash = crypto.createHash("sha1").update(JSON.stringify(data)).digest("base64url").slice(0, 20);
         const since = typeof query?.get === "function" ? query.get("since") : query?.since;

@@ -8,6 +8,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Chip,
   FormControlLabel,
   IconButton,
   InputAdornment,
@@ -49,6 +50,8 @@ const ACTION_LABEL = {
   "daily-check": "Daily check",
   "confirm-all": "Confirmed all",
   "slot-edit": "Slot edited",
+  "switched-on": "Key Press switched on",
+  "switched-off": "Key Press switched off",
 };
 const sameDay = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
 
@@ -57,7 +60,20 @@ export default function KeyPress() {
   const colors = tokens(theme.palette.mode);
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
-  const { keys, vehicles, deployOf, events, today, loading, moveKey, confirmKeys, checkKeys, editKeySlot } = useVehicles();
+  const { keys, vehicles, deployOf, events, today, loading, moveKey, confirmKeys, checkKeys, editKeySlot, setKeyPressEnabled } = useVehicles();
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState("");
+  const toggleFeature = async (on) => {
+    setSwitching(true);
+    setSwitchError("");
+    try {
+      await setKeyPressEnabled(on);
+    } catch (err) {
+      setSwitchError(err.message);
+    } finally {
+      setSwitching(false);
+    }
+  };
   const [tab, setTab] = useState("outstanding");
   const [press, setPress] = useState("ALL");
   const [category, setCategory] = useState("ALL");
@@ -219,7 +235,30 @@ export default function KeyPress() {
 
   return (
     <Box sx={{ m: { xs: "12px", sm: "20px" } }}>
-      <Header title="KEY PRESS" subtitle="KTN EKMS · key in / key out, checked against Manage Vehicles" />
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 2 }}>
+        <Header title="KEY PRESS" subtitle="KTN EKMS · key in / key out, checked against Manage Vehicles" />
+        {isAdmin && (
+          <Box sx={{ ...PANEL, px: 2, py: 1, display: "flex", alignItems: "center", gap: 1 }}>
+            <Chip size="small" label="BETA" color="warning" sx={{ fontWeight: 800 }} />
+            <FormControlLabel
+              sx={{ m: 0 }}
+              control={<Switch color="secondary" checked={!!keys.enabled} disabled={switching} onChange={(e) => toggleFeature(e.target.checked)} />}
+              label={<Typography sx={{ fontWeight: 700 }}>{keys.enabled ? "Key Press on" : "Key Press off"}</Typography>}
+            />
+          </Box>
+        )}
+      </Box>
+      {switchError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {switchError}
+        </Alert>
+      )}
+      {!keys.enabled && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Key Press is switched <b>off</b> (beta). Commanders don&rsquo;t see this page, nothing asks about keys, and keys can&rsquo;t be keyed
+          in or out. {isAdmin ? "Use the switch above to turn it on." : ""}
+        </Alert>
+      )}
 
       <Box sx={{ mb: 2 }}>
         <PageTip id="keypress">
