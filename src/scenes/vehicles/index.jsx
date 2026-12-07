@@ -5,6 +5,8 @@ import {
   Box,
   Button,
   Divider,
+  Tab,
+  Tabs,
   IconButton,
   ListItemIcon,
   Menu,
@@ -485,6 +487,30 @@ const Vehicles = () => {
           }}
         />
       </Box>
+
+      {/* WORKSHEET TABS - like the tabs at the bottom of the fleet workbook */}
+      {isAdmin && (
+        <Tabs
+          value={ownerFilter}
+          onChange={(e, v) => {
+            setOwnerFilter(v);
+            clearSelection();
+          }}
+          variant="scrollable"
+          scrollButtons="auto"
+          textColor="secondary"
+          indicatorColor="secondary"
+          sx={{ mb: 1, minHeight: 38, "& .MuiTab-root": { minHeight: 38, textTransform: "none", fontWeight: 600, px: 1.5 } }}
+        >
+          <Tab value="ALL" label={`All (${vehicles.length})`} />
+          {users
+            .filter((u) => vehicles.some((v) => managedBy(v, u.id)))
+            .map((u) => (
+              <Tab key={u.id} value={u.id} label={`${u.sheets?.[0] || u.name} (${vehicles.filter((v) => managedBy(v, u.id)).length})`} />
+            ))}
+          <Tab value={UNASSIGNED} label={`Unassigned (${vehicles.filter((v) => managedBy(v, UNASSIGNED)).length})`} />
+        </Tabs>
+      )}
 
       {/* CALENDAR (same vehicles as the table, after the filters) */}
       {view === "calendar" && <FleetCalendar vehicles={shown} onEditVehicle={openEdit} />}

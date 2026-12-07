@@ -18,7 +18,8 @@ import {
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import VehicleWorkspace from "../../components/VehicleWorkspace";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { IssuesChip, LevelChip } from "../../components/Chips";
+import { DeployChip, IssuesChip, LevelChip } from "../../components/Chips";
+import PageTip from "../../components/PageTip";
 import { tokens } from "../../theme";
 import { useVehicles } from "../../data/VehiclesContext";
 import { formatDateTime, issueCount, recordCount } from "../../utils/vehicle";
@@ -110,45 +111,11 @@ const MaintenanceEditor = ({ vehicle }) => {
         {ignored.size > 0 && " · items marked “ignored” don't count for this vehicle type"}
       </Typography>
 
-      {/* APPLY BAR */}
-      <Box
-        sx={{
-          display: "flex",
-          gap: 2,
-          flexWrap: "wrap",
-          alignItems: "center",
-          p: 2,
-          borderRadius: "4px",
-          backgroundColor: "background.default",
-        }}
-      >
-        <TextField
-          select
-          size="small"
-          label="Level"
-          value={level}
-          onChange={(e) => setLevel(e.target.value)}
-          sx={{ minWidth: 140 }}
-        >
-          {MAINTENANCE_LEVELS.map((l) => (
-            <MenuItem key={l.value} value={l.value}>
-              {l.value}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          size="small"
-          label="Remark (optional)"
-          value={remark}
-          onChange={(e) => setRemark(e.target.value)}
-          sx={{ flex: "1 1 200px" }}
-        />
-        <Button variant="contained" color="secondary" disabled={busy || selected.length === 0} onClick={apply}>
-          Apply to {selected.length || ""} selected
-        </Button>
-      </Box>
+      <PageTip id="maintenance">
+        Tick the items, pick <b>Y</b> or <b>N</b> in the bar at the bottom, then press <b>Apply</b>.
+      </PageTip>
 
-      {message && <Alert severity={message.severity}>{message.text}</Alert>}
+
 
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
@@ -197,14 +164,19 @@ const MaintenanceEditor = ({ vehicle }) => {
               secondaryAction={
                 record && (
                   <Tooltip title={`Clear ${field} record`}>
-                    <IconButton edge="end" size="small" disabled={busy} onClick={() => clearOne(field)}>
+                    <IconButton
+                      edge="end"
+                      disabled={busy}
+                      onClick={() => clearOne(field)}
+                      sx={{ ml: 2, width: 40, height: 40, border: 1, borderColor: "divider", color: "error.main" }}
+                    >
                       <DeleteOutlineOutlinedIcon fontSize="small" />
                     </IconButton>
                   </Tooltip>
                 )
               }
             >
-              <ListItemButton onClick={() => toggle(field)} sx={{ gap: 1.5, pr: 7 }}>
+              <ListItemButton onClick={() => toggle(field)} sx={{ gap: 1.5, pr: 9, minHeight: 48 }}>
                 <Checkbox edge="start" size="small" checked={selected.includes(field)} tabIndex={-1} sx={{ p: 0.5 }} />
                 <Box sx={{ minWidth: 170 }}>
                   <Typography sx={{ fontWeight: 700 }}>{field}</Typography>
@@ -239,6 +211,73 @@ const MaintenanceEditor = ({ vehicle }) => {
         }),
         ])}
       </List>
+
+      {/* APPLY BAR */}
+      <Box
+        sx={{
+          display: "flex",
+          gap: 2,
+          flexWrap: "wrap",
+          alignItems: "center",
+          p: 2,
+          borderRadius: "10px",
+          // stays at the bottom of the screen, right under the items you tick
+          position: "sticky",
+          bottom: { xs: 76, md: 12 },
+          zIndex: 3,
+          bgcolor: "background.paper",
+          border: 1,
+          borderColor: selected.length ? "secondary.main" : "divider",
+          boxShadow: "0 -6px 24px rgba(0,0,0,.35)",
+          backdropFilter: "blur(14px)",
+        }}
+      >
+        {message && (
+          <Box sx={{ flexBasis: "100%" }}>
+          {
+        (message.severity === "success" ? (
+          <Alert
+            severity="success"
+            variant="filled"
+            onClose={() => setMessage(null)}
+            sx={{ alignItems: "center", fontWeight: 600, animation: "argusDone 1.6s ease-out", "@keyframes argusDone": { from: { boxShadow: "0 0 0 0 rgba(76,175,80,.7)" }, to: { boxShadow: "0 0 0 14px rgba(76,175,80,0)" } } }}
+          >
+            {message.text} {vehicle.mid} is now <DeployChip vehicle={vehicle} />
+          </Alert>
+        ) : (
+          <Alert severity={message.severity}>{message.text}</Alert>
+        ))}
+          </Box>
+        )}
+        <TextField
+          select
+          size="small"
+          label="Level"
+          value={level}
+          onChange={(e) => setLevel(e.target.value)}
+          sx={{ minWidth: 140 }}
+        >
+          {MAINTENANCE_LEVELS.map((l) => (
+            <MenuItem key={l.value} value={l.value}>
+              {l.value}
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          size="small"
+          label="Remark (optional)"
+          value={remark}
+          onChange={(e) => setRemark(e.target.value)}
+          sx={{ flex: "1 1 200px" }}
+        />
+        <Typography sx={{ fontWeight: 700, minWidth: 90 }}>
+          {selected.length ? `${selected.length} selected` : "Tick items above"}
+        </Typography>
+        <Button variant="contained" color="secondary" size="large" disabled={busy || selected.length === 0} onClick={apply} sx={{ minHeight: 44 }}>
+          Apply to {selected.length || ""} selected
+        </Button>
+      </Box>
+
 
       <ConfirmDialog
         open={confirmClearAll}

@@ -14,6 +14,7 @@ import {
   useTheme,
 } from "@mui/material";
 import Header from "../../components/Header";
+import Focus from "./Focus";
 import StatBox from "../../components/StatBox";
 import { LevelChip } from "../../components/Chips";
 import { TaskingGroups } from "../../components/TaskingViews";
@@ -257,6 +258,8 @@ const CommanderDashboard = ({ fleetWide = false }) => {
         <StatBox label="Blocked" value={stats.blocked} tone="blocked" />
         <StatBox label="Need maintenance (item N)" value={stats.issues} tone="maintenance" />
       </Box>
+
+      {mine.length > 0 && <Focus list={mine} deployOf={deployOf} user={user} isMine={view === user.id} />}
 
       {!loading && mine.length === 0 ? (
         <Alert severity="info">
