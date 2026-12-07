@@ -9,6 +9,8 @@ import {
   MenuItem,
   TextField,
   Typography,
+  alpha,
+  keyframes,
   useTheme,
 } from "@mui/material";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
@@ -17,7 +19,38 @@ import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined
 import Header from "./Header";
 import { ShowMoreButtons, useShowMore } from "./ShowMore";
 import useVehicleDialogs from "./useVehicleDialogs";
-import { tokens, PANEL } from "../theme";
+import { tokens, PANEL, BRAND } from "../theme";
+
+// search glow: matches light up in teal; an exact MID match pulses
+const matchPulse = (c) => keyframes`
+  0%, 100% { box-shadow: 0 0 0 2px ${c}, 0 0 12px ${alpha(c, 0.55)}, 0 0 26px ${alpha(c, 0.25)}; }
+  50%      { box-shadow: 0 0 0 2px ${c}, 0 0 20px ${alpha(c, 0.8)}, 0 0 42px ${alpha(c, 0.4)}; }
+`;
+
+// the MID with the searched digits marked: 20549 + "205" -> [205]49
+const MidWithMatch = ({ mid, query, color }) => {
+  const at = query ? mid.indexOf(query) : -1;
+  if (at < 0) return mid;
+  return (
+    <>
+      {mid.slice(0, at)}
+      <Box
+        component="mark"
+        sx={{
+          backgroundColor: alpha(color, 0.22),
+          color,
+          borderRadius: "4px",
+          px: "2px",
+          textShadow: `0 0 10px ${alpha(color, 0.9)}`,
+          boxShadow: `inset 0 -2px 0 ${color}`,
+        }}
+      >
+        {mid.slice(at, at + query.length)}
+      </Box>
+      {mid.slice(at + query.length)}
+    </>
+  );
+};
 import { useAuth } from "../auth/AuthContext";
 import { useVehicles } from "../data/VehiclesContext";
 import { byMid } from "../utils/vehicle";
@@ -71,6 +104,7 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
 
   const activeFilter = filters?.find((f) => f.value === show);
   const query = search.trim().toUpperCase();
+  const glow = theme.palette.mode === "dark" ? BRAND.accentText : "#1c6f68"; // search-match glow colour
   const list = useMemo(
     () =>
       vehicles
@@ -151,17 +185,43 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
               overflowY: "auto",
               backgroundColor: "background.default",
               borderRadius: "4px",
+              // room for the glow around matches while searching
+              ...(query ? { p: 1, display: "flex", flexDirection: "column", gap: 1 } : {}),
             }}
           >
-            {list.slice(0, listState.limit).map((v) => (
+            {list.slice(0, listState.limit).map((v) => {
+              const exact = !!query && v.mid === query;
+              return (
               <ListItemButton
                 key={v.id}
                 selected={v.id === selectedId}
                 onClick={() => setSelectedId(v.id)}
-                sx={{ display: "flex", gap: 1, alignItems: "center" }}
+                sx={{
+                  display: "flex",
+                  gap: 1,
+                  alignItems: "center",
+                  // searching: every match glows teal, an exact MID match pulses
+                  ...(query
+                    ? {
+                        borderRadius: "10px",
+                        backgroundColor: alpha(glow, exact ? 0.2 : 0.1),
+                        boxShadow: `0 0 0 1px ${alpha(glow, 0.7)}, 0 0 14px ${alpha(glow, 0.35)}`,
+                        transition: "box-shadow .2s ease, background-color .2s ease",
+                        "&:hover": { backgroundColor: alpha(glow, 0.18) },
+                        ...(exact
+                          ? {
+                              animation: `${matchPulse(glow)} 2.2s ease-in-out infinite`,
+                              "@media (prefers-reduced-motion: reduce)": { animation: "none", boxShadow: `0 0 0 2px ${glow}, 0 0 18px ${alpha(glow, 0.6)}` },
+                            }
+                          : {}),
+                      }
+                    : {}),
+                }}
               >
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 700, fontSize: 15 }}>{v.mid}</Typography>
+                  <Typography sx={{ fontWeight: 700, fontSize: 15 }}>
+                    <MidWithMatch mid={v.mid} query={query} color={glow} />
+                  </Typography>
                   {(type === "ALL" || isAdmin) && (
                     <Typography variant="caption" sx={{ color: colors.grey[300] }} noWrap component="div">
                       {type === "ALL" ? v.type : ""}
@@ -172,7 +232,8 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
                 </Box>
                 {renderBadge?.(v)}
               </ListItemButton>
-            ))}
+              );
+            })}
             {(listState.hidden > 0 || listState.expanded) && (
               <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center", p: 1.5 }}>
                 <Typography variant="caption" sx={{ opacity: 0.7 }}>
