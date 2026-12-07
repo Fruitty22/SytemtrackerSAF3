@@ -51,7 +51,6 @@ const ACTION_LABEL = {
   "slot-edit": "Slot edited",
 };
 const sameDay = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
-const sum = (rows) => rows.reduce((n, r) => n + r.keys, 0);
 
 export default function KeyPress() {
   const theme = useTheme();
@@ -85,11 +84,8 @@ export default function KeyPress() {
     .filter((r) => category === "ALL" || (r.recorded === "out" ? r.recordedCategory : r.category) === category)
     .filter(matches);
 
-  const totalKeys = sum(all);
   const totalSlots = keys.presses.reduce((n, p) => n + (p.size || 84), 0);
   const outRows = all.filter((r) => r.recorded === "out");
-  const keysOut = sum(outRows);
-  const keysIn = totalKeys - keysOut;
   const outstanding = all.filter((r) => r.outstanding);
   const checkedToday = sameDay(keys.check?.at);
 
@@ -101,7 +97,6 @@ export default function KeyPress() {
     { field: "slot", headerName: "Slot", width: 70, type: "number", align: "left", headerAlign: "left" },
     { field: "mid", headerName: "MID", width: 90 },
     { field: "type", headerName: "Vehicle type", flex: 1, minWidth: 170 },
-    { field: "keys", headerName: "Keys", width: 70, type: "number", align: "left", headerAlign: "left" },
   ];
   const statusCol = {
     field: "status",
@@ -233,9 +228,9 @@ export default function KeyPress() {
 
       {/* TOTALS, in key slots: slots in = slots taken up - slots out */}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: "16px", mb: "16px" }}>
-        <StatBox label="Key slots taken" value={all.length} hint={`of ${totalSlots} slots · ${totalSlots - all.length} empty · ${totalKeys} keys`} tone="total" />
-        <StatBox label="Key in" value={all.length - outRows.length} hint={`slots taken - key out · ${keysIn} keys`} tone="available" />
-        <StatBox label="Key out" value={outRows.length} hint={`${keysOut} keys`} tone="deployed" active={tab === "out"} onClick={pickTab("out")} />
+        <StatBox label="Key slots taken" value={all.length} hint={`of ${totalSlots} slots · ${totalSlots - all.length} empty`} tone="total" />
+        <StatBox label="Key in" value={all.length - outRows.length} hint="slots taken - key out" tone="available" />
+        <StatBox label="Key out" value={outRows.length} hint="slots with the key out" tone="deployed" active={tab === "out"} onClick={pickTab("out")} />
         <StatBox label="Outstanding" value={outstanding.length} hint="key press ≠ Manage Vehicles" tone="unavailable" active={tab === "outstanding"} onClick={pickTab("outstanding")} />
       </Box>
 
@@ -268,7 +263,7 @@ export default function KeyPress() {
               </Typography>
               <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.25 }}>slots with key in</Typography>
               <Typography variant="body2" sx={{ color: colors.grey[300] }}>
-                {size} slots · {size - r.length} empty · {out.length} out · {sum(r)} keys
+                {size} slots · {size - r.length} empty · {out.length} out
                 {bad > 0 && (
                   <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}> · {bad} outstanding</Box>
                 )}
@@ -315,7 +310,7 @@ export default function KeyPress() {
           const on = category === c;
           const tone = { DUTY: "deployed", ICT: "tasking", WORKSHOP: "unavailable" }[c];
           return (
-            <StatBox key={c} label={c} value={r.length} hint={`key slots out · ${sum(r)} keys`} tone={tone} active={on} onClick={() => setCategory(on ? "ALL" : c)} />
+            <StatBox key={c} label={c} value={r.length} hint="key slots out" tone={tone} active={on} onClick={() => setCategory(on ? "ALL" : c)} />
           );
         })}
       </Box>
@@ -329,13 +324,13 @@ export default function KeyPress() {
           </Typography>
           <Typography variant="body2" sx={{ color: colors.grey[300] }}>
             {outstanding.length
-              ? `${outstanding.length} vehicle(s) don't match Manage Vehicles - book their keys or fix their status first.`
+              ? `${outstanding.length} vehicle(s) don't match Manage Vehicles - key them in / out or fix their status first.`
               : "Every key matches Manage Vehicles."}
           </Typography>
         </Box>
         {isAdmin && outstanding.length > 0 && (
           <Button variant="outlined" color="inherit" onClick={() => setConfirmingAll(true)}>
-            Set all keys from Manage Vehicles
+            Set all key slots from Manage Vehicles
           </Button>
         )}
         <Button variant="contained" color="secondary" startIcon={<FactCheckOutlinedIcon />} onClick={() => setChecking(true)}>
@@ -411,7 +406,7 @@ export default function KeyPress() {
         confirmColor={moving?.to === "out" ? "warning" : "success"}
         message={
           moving
-            ? `${moving.press} · Slot No. ${moving.slot} · ${moving.type} · ${moving.keys} key(s).` +
+            ? `${moving.press} · Slot No. ${moving.slot} · ${moving.type}.` +
               (moving.to === "out"
                 ? ` The key leaves the key press for ${moving.category ?? "-"}. Remarks copied from Manage Vehicles: "${moving.remarks || moving.reason || "-"}".`
                 : " The key is back IN the key press.")
@@ -445,8 +440,8 @@ export default function KeyPress() {
 
       <ConfirmDialog
         open={confirmingAll}
-        title="Set all keys from Manage Vehicles?"
-        confirmLabel={`Set ${outstanding.length} key(s)`}
+        title="Set all key slots from Manage Vehicles?"
+        confirmLabel={`Set ${outstanding.length} slot(s)`}
         confirmColor="secondary"
         message={`For first-time setup: the ${outstanding.length} outstanding vehicle(s) are recorded with their key where Manage Vehicles says it should be (out for DUTY / ICT / WORKSHOP, otherwise in). Only do this after checking the key press itself.`}
         onConfirm={() => confirmKeys(outstanding.map((r) => ({ mid: r.mid, to: r.expected, category: r.category, reason: r.reason })), "Set from Manage Vehicles")}
@@ -496,7 +491,6 @@ function SlotDialog({ value, presses, onClose, onSave }) {
         </Box>
         <TextField size="small" label="Vehicle (MID)" value={v.mid} onChange={set("mid")} />
         <TextField size="small" label="Type of vehicle" value={v.type} onChange={set("type")} />
-        <TextField size="small" type="number" label="No. of keys" value={v.keys} onChange={set("keys")} inputProps={{ min: 1, max: 20 }} />
         <FormControlLabel control={<Switch checked={!!v.fuelTag} onChange={(e) => setV({ ...v, fuelTag: e.target.checked })} />} label="Fuel tag" />
         <Typography variant="caption" sx={{ opacity: 0.7 }}>
           Every change is recorded in the key press history.

@@ -70,7 +70,7 @@ export default function KeyGuard() {
             <b>{ask.slot.press}</b> · Slot No. {ask.slot.slot}
           </Typography>
           <Typography variant="body2">
-            {ask.type} · {ask.slot.keys} key{ask.slot.keys > 1 ? "s" : ""}
+            {ask.type}
             {ask.slot.fuelTag ? " · fuel tag" : ""}
           </Typography>
           {out && (

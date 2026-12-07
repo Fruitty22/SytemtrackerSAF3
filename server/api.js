@@ -1161,7 +1161,7 @@ export function createApi({ store = createStore() } = {}) {
           : null;
         if (after) press.slots.push(after);
         press.slots.sort((a, b) => a.slot - b.slot);
-        const show = (x) => (x ? `${x.mid} ${x.type} (${x.keys} key${x.keys > 1 ? "s" : ""}${x.fuelTag ? ", fuel tag" : ""})` : "empty");
+        const show = (x) => (x ? `${x.mid} ${x.type}${x.fuelTag ? " (fuel tag)" : ""}` : "empty");
         keyLog({ at: now(), by: user.name, action: "slot-edit", mid: after?.mid || before?.mid || "", press: press.name, slot: no, note: `${show(before)} -> ${show(after)}` });
         db.save();
         return { ok: true, presses: D.keyPresses };
