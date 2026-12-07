@@ -1,12 +1,12 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import {
   Box,
   Button,
   ClickAwayListener,
-  Collapse,
+  Portal,
+  alpha,
   IconButton,
-  Paper,
   ListItemIcon,
   Menu,
   MenuItem,
@@ -34,7 +34,7 @@ import { usePrefs } from "../../prefs/PrefsContext";
 import { api } from "../../api/client";
 import { NODES } from "../../../shared/nodes.js";
 import { NavList } from "./Sidebar";
-import { ColorModeContext, tokens, PANEL } from "../../theme";
+import { ColorModeContext, tokens, PANEL, BRAND, glassSurface } from "../../theme";
 import { useAuth } from "../../auth/AuthContext";
 import ChangePasswordDialog from "../../components/ChangePasswordDialog";
 import MyAccountDialog from "../../components/MyAccountDialog";
@@ -80,6 +80,19 @@ const Topbar = () => {
   const [accountOpen, setAccountOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false); // phone drop-down menu
+  const barRef = useRef(null);
+  const [menuTop, setMenuTop] = useState(64); // where the bar ends, for the menu under it
+  useEffect(() => {
+    if (!navOpen) return;
+    const place = () => setMenuTop(Math.round(barRef.current?.getBoundingClientRect().bottom ?? 64));
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, { passive: true });
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place);
+    };
+  }, [navOpen]);
   const { pathname } = useLocation();
 
   // new page: close the phone menu and start at the top
@@ -91,6 +104,7 @@ const Topbar = () => {
   return (
     <ClickAwayListener onClickAway={() => setNavOpen(false)}>
     <Box
+      ref={barRef}
       component="header"
       sx={{
         // on phones the bar stays at the top while scrolling, like a website header
@@ -361,29 +375,102 @@ const Topbar = () => {
       </Box>
     </Box>
 
-    {/* PHONE DROP-DOWN MENU: a panel that slides down under the bar */}
-    <Collapse
-      in={navOpen}
-      // opens with a short slide, closes instantly so the new page shows straight away
-      timeout={{ enter: 180, exit: 0 }}
-      unmountOnExit
-      sx={{ display: { md: "none" }, position: "absolute", left: 0, right: 0, top: "100%" }}
-    >
-      <Paper
-        id="phone-menu"
-        square
-        elevation={8}
-        sx={{ maxHeight: "calc(100dvh - 64px)", overflowY: "auto", pb: 1.5, backgroundColor: "background.paper" }}
-      >
-        <Box sx={{ px: 2.5, pt: 1.5, pb: 0.5 }}>
-          <Typography sx={{ fontWeight: 700 }}>{user.name}</Typography>
-          <Typography variant="caption" sx={{ color: colors.greenAccent[400] }}>
-            {user.roleLabel}
-          </Typography>
+    {/* PHONE DROP-DOWN MENU: a floating frosted-glass sheet under the bar; the page
+        behind is dimmed and blurred (tap it to close). Opens with a short slide,
+        closes instantly so the new page shows straight away. */}
+    {navOpen && (
+      <Portal>
+      <Box sx={{ display: { md: "none" } }}>
+        <Box
+          aria-hidden
+          onClick={() => setNavOpen(false)}
+          sx={{
+            position: "fixed",
+            inset: 0,
+            top: menuTop,
+            zIndex: theme.zIndex.appBar - 1,
+            bgcolor: theme.palette.mode === "dark" ? "rgba(0,0,0,.45)" : "rgba(10,30,30,.25)",
+            backdropFilter: "blur(6px)",
+            WebkitBackdropFilter: "blur(6px)",
+            animation: "argusFade .18s ease-out",
+            "@keyframes argusFade": { from: { opacity: 0 }, to: { opacity: 1 } },
+          }}
+        />
+        <Box
+          id="phone-menu"
+          role="dialog"
+          aria-label="Menu"
+          sx={{
+            position: "fixed",
+            top: menuTop + 8,
+            left: 10,
+            right: 10,
+            zIndex: theme.zIndex.appBar,
+            maxHeight: `calc(100dvh - ${menuTop + 24}px)`,
+            overflowY: "auto",
+            pb: 9, // the last link can scroll clear of the chat button
+            borderRadius: "22px",
+            bgcolor: "background.paper",
+            border: `1px solid ${theme.palette.divider}`,
+            boxShadow: "0 24px 60px rgba(0,0,0,.5)",
+            ...glassSurface(theme, "popup"),
+            animation: "argusDrop .2s cubic-bezier(.2,.8,.2,1)",
+            "@keyframes argusDrop": {
+              from: { opacity: 0, transform: "translateY(-10px) scale(.98)" },
+              to: { opacity: 1, transform: "none" },
+            },
+          }}
+        >
+          {/* who's logged in */}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1.5,
+              m: 1.25,
+              mb: 0.5,
+              p: 1.5,
+              borderRadius: "16px",
+              background: `linear-gradient(120deg, ${alpha(BRAND.accent, 0.28)}, ${alpha(BRAND.accent2, 0.12)})`,
+              border: `1px solid ${alpha(BRAND.accentText, 0.25)}`,
+            }}
+          >
+            <Box
+              sx={{
+                width: 44,
+                height: 44,
+                borderRadius: "50%",
+                display: "grid",
+                placeItems: "center",
+                fontWeight: 800,
+                color: "#fff",
+                background: `linear-gradient(140deg, ${BRAND.logoFrom}, ${BRAND.logoTo})`,
+                boxShadow: `0 0 16px ${alpha(BRAND.logoFrom, 0.5)}`,
+                flexShrink: 0,
+              }}
+            >
+              {user.name
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((w) => w[0].toUpperCase())
+                .join("")}
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography noWrap sx={{ fontWeight: 800, fontSize: 16 }}>
+                {user.name}
+              </Typography>
+              <Typography noWrap variant="caption" sx={{ color: BRAND.accentText, fontWeight: 600 }}>
+                {user.roleLabel}
+                {node ? ` · ${node.name}` : ""}
+              </Typography>
+            </Box>
+          </Box>
+          <NavList phone onNavigate={() => setNavOpen(false)} />
         </Box>
-        <NavList onNavigate={() => setNavOpen(false)} />
-      </Paper>
-    </Collapse>
+      </Box>
+      </Portal>
+    )}
     </Box>
     </ClickAwayListener>
   );
