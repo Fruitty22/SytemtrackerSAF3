@@ -86,6 +86,7 @@ export default function KeyPress() {
     .filter(matches);
 
   const totalKeys = sum(all);
+  const totalSlots = keys.presses.reduce((n, p) => n + (p.size || 84), 0);
   const outRows = all.filter((r) => r.recorded === "out");
   const keysOut = sum(outRows);
   const keysIn = totalKeys - keysOut;
@@ -230,20 +231,22 @@ export default function KeyPress() {
         </PageTip>
       </Box>
 
-      {/* TOTALS: key in = total keys - key out */}
+      {/* TOTALS, in key slots: slots in = slots taken up - slots out */}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: "16px", mb: "16px" }}>
-        <StatBox label="Total keys" value={totalKeys} hint={`${all.length} vehicles in ${keys.presses.length} key presses`} tone="total" />
-        <StatBox label="Key in" value={keysIn} hint="total keys - key out" tone="available" />
-        <StatBox label="Key out" value={keysOut} hint={`${outRows.length} vehicle(s)`} tone="deployed" active={tab === "out"} onClick={pickTab("out")} />
+        <StatBox label="Key slots taken" value={all.length} hint={`of ${totalSlots} slots · ${totalSlots - all.length} empty · ${totalKeys} keys`} tone="total" />
+        <StatBox label="Key in" value={all.length - outRows.length} hint={`slots taken - key out · ${keysIn} keys`} tone="available" />
+        <StatBox label="Key out" value={outRows.length} hint={`${keysOut} keys`} tone="deployed" active={tab === "out"} onClick={pickTab("out")} />
         <StatBox label="Outstanding" value={outstanding.length} hint="key press ≠ Manage Vehicles" tone="unavailable" active={tab === "outstanding"} onClick={pickTab("outstanding")} />
       </Box>
 
-      {/* THE 4 KEY PRESSES */}
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: `repeat(${Math.max(keys.presses.length, 1)}, 1fr)` }, gap: "12px", mb: "16px" }}>
+      {/* THE 4 KEY PRESSES: slots in / slots taken, and a map of every slot */}
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: `repeat(${Math.max(keys.presses.length, 1)}, 1fr)` }, gap: "12px", mb: "16px" }}>
         {keys.presses.map((p) => {
           const r = all.filter((x) => x.pressId === p.id);
           const out = r.filter((x) => x.recorded === "out");
           const bad = r.filter((x) => x.outstanding).length;
+          const size = p.size || 84;
+          const bySlot = new Map(r.map((x) => [x.slot, x]));
           const on = press === p.id;
           return (
             <Box
@@ -259,14 +262,47 @@ export default function KeyPress() {
                 <KeyOutlinedIcon fontSize="small" sx={{ color: "secondary.main" }} />
                 <Typography sx={{ fontWeight: 800 }}>{p.name.replace("KHATIB ", "")}</Typography>
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 800 }}>
-                {sum(r) - sum(out)}
-                <Typography component="span" sx={{ color: colors.grey[300], fontWeight: 500 }}> / {sum(r)} keys in</Typography>
+              <Typography variant="h3" sx={{ fontWeight: 800, lineHeight: 1.1 }}>
+                {r.length - out.length}
+                <Typography component="span" variant="h4" sx={{ color: colors.grey[300], fontWeight: 600 }}> / {r.length}</Typography>
               </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.25 }}>slots with key in</Typography>
               <Typography variant="body2" sx={{ color: colors.grey[300] }}>
-                {r.length} vehicles · {out.length} out{bad ? ` · ` : ""}
-                {bad > 0 && <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}>{bad} outstanding</Box>}
+                {size} slots · {size - r.length} empty · {out.length} out · {sum(r)} keys
+                {bad > 0 && (
+                  <Box component="span" sx={{ color: "error.main", fontWeight: 700 }}> · {bad} outstanding</Box>
+                )}
               </Typography>
+              {/* slot map: 1 square per slot, in slot order (green in, amber out, red edge = outstanding) */}
+              <Box sx={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: "3px", mt: 1.25 }}>
+                {Array.from({ length: size }, (_, i) => {
+                  const x = bySlot.get(i + 1);
+                  const bg = !x ? "transparent" : x.recorded === "out" ? theme.palette.warning.main : theme.palette.success.main;
+                  return (
+                    <Box
+                      key={i}
+                      title={x ? `No. ${x.slot} · ${x.mid} ${x.type} · ${x.recorded === "out" ? `KEY OUT${x.recordedCategory ? ` (${x.recordedCategory})` : ""}` : "KEY IN"}${x.outstanding ? " · outstanding" : ""}` : `No. ${i + 1} · empty`}
+                      onClick={(e) => {
+                        if (!x) return;
+                        e.stopPropagation();
+                        setSearch(x.mid);
+                        setTab("slots");
+                      }}
+                      sx={{
+                        aspectRatio: "1",
+                        borderRadius: "3px",
+                        bgcolor: bg,
+                        opacity: x ? 0.9 : 1,
+                        border: x ? (x.outstanding ? `2px solid ${theme.palette.error.main}` : "none") : `1px dashed ${colors.grey[600]}`,
+                        boxShadow: x?.outstanding ? `0 0 6px ${theme.palette.error.main}` : "none",
+                        cursor: x ? "pointer" : "default",
+                        "&:hover": x ? { opacity: 1, transform: "scale(1.25)" } : {},
+                        transition: "transform .1s",
+                      }}
+                    />
+                  );
+                })}
+              </Box>
             </Box>
           );
         })}
@@ -279,7 +315,7 @@ export default function KeyPress() {
           const on = category === c;
           const tone = { DUTY: "deployed", ICT: "tasking", WORKSHOP: "unavailable" }[c];
           return (
-            <StatBox key={c} label={c} value={sum(r)} hint={`${r.length} vehicle(s) · keys out`} tone={tone} active={on} onClick={() => setCategory(on ? "ALL" : c)} />
+            <StatBox key={c} label={c} value={r.length} hint={`key slots out · ${sum(r)} keys`} tone={tone} active={on} onClick={() => setCategory(on ? "ALL" : c)} />
           );
         })}
       </Box>
@@ -401,7 +437,7 @@ export default function KeyPress() {
         message={
           outstanding.length
             ? `${outstanding.length} vehicle(s) still don't match Manage Vehicles. They'll be recorded as outstanding in the history. Mark the check done anyway?`
-            : `All ${totalKeys} keys match Manage Vehicles (${keysIn} in, ${keysOut} out). Record today's check?`
+            : `All ${all.length} key slots match Manage Vehicles (${all.length - outRows.length} in, ${outRows.length} out). Record today's check?`
         }
         onConfirm={() => checkKeys(outstanding.length)}
         onClose={() => setChecking(false)}

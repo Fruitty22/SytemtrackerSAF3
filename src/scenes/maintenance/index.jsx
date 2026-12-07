@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Checkbox,
+  Chip,
   IconButton,
   List,
   ListItem,
@@ -176,7 +177,18 @@ const MaintenanceEditor = ({ vehicle }) => {
                 )
               }
             >
-              <ListItemButton onClick={() => toggle(field)} sx={{ gap: 1.5, pr: 9, minHeight: 48 }}>
+              <ListItemButton
+                onClick={() => toggle(field)}
+                sx={{
+                  gap: 1.5,
+                  pr: 9,
+                  minHeight: 48,
+                  // a counted item that's still blank glows red (disregarded items don't need filling in)
+                  ...(!record && !ignored.has(field)
+                    ? { bgcolor: "rgba(244,67,54,.08)", boxShadow: "inset 3px 0 0 #F44336, 0 0 10px rgba(244,67,54,.18)" }
+                    : {}),
+                }}
+              >
                 <Checkbox edge="start" size="small" checked={selected.includes(field)} tabIndex={-1} sx={{ p: 0.5 }} />
                 <Box sx={{ minWidth: 170 }}>
                   <Typography sx={{ fontWeight: 700 }}>{field}</Typography>
@@ -187,9 +199,15 @@ const MaintenanceEditor = ({ vehicle }) => {
                   )}
                 </Box>
                 <Box sx={{ minWidth: 90 }}>
-                  {record ? <LevelChip level={record.level} /> : (
+                  {record ? (
+                    <LevelChip level={record.level} />
+                  ) : ignored.has(field) ? (
                     <Typography variant="body2" sx={{ opacity: 0.5 }}>
                       blank
+                    </Typography>
+                  ) : (
+                    <Typography variant="body2" sx={{ color: "error.main", fontWeight: 700 }}>
+                      blank - needs Y / N
                     </Typography>
                   )}
                 </Box>
@@ -298,14 +316,32 @@ const filters = [
   { value: "NONE", label: "Nothing filled in yet", test: (v) => recordCount(v) === 0 },
 ];
 
-const Maintenance = () => (
-  <VehicleWorkspace
-    title="EDIT MAINTENANCE LEVEL"
-    subtitle="Y / N for each item. Only N (on a counted item) makes a vehicle NOT AVA"
-    filters={filters}
-    renderBadge={(v) => <IssuesChip vehicle={v} />}
-    renderDetail={(v) => <MaintenanceEditor vehicle={v} />}
-  />
-);
+// counted items still blank (items disregarded for the vehicle's type don't count)
+const blankItems = (result) => result.itemRows.filter((r) => r.counted && !String(r.value ?? "").trim()).length;
+
+const Maintenance = () => {
+  const { deployOf } = useVehicles();
+  const blanks = (v) => blankItems(deployOf(v));
+  const withBlank = [
+    filters[0],
+    { value: "BLANK", label: "With blank items", test: (v) => blanks(v) > 0 },
+    ...filters.slice(1),
+  ];
+  return (
+    <VehicleWorkspace
+      title="EDIT MAINTENANCE LEVEL"
+      subtitle="Y / N for each item. Only N (on a counted item) makes a vehicle NOT AVA"
+      filters={withBlank}
+      alertOf={(v) => blanks(v) > 0}
+      renderBadge={(v) => (
+        <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
+          {blanks(v) > 0 && <Chip size="small" color="error" label={`${blanks(v)} blank`} sx={{ fontWeight: 700 }} />}
+          <IssuesChip vehicle={v} />
+        </Box>
+      )}
+      renderDetail={(v) => <MaintenanceEditor vehicle={v} />}
+    />
+  );
+};
 
 export default Maintenance;

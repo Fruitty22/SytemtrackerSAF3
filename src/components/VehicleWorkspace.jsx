@@ -65,7 +65,7 @@ import { byMid } from "../utils/vehicle";
 //   renderBadge(v)       what to show next to each MID in the list
 //   renderDetail(v)      the editor for the selected vehicle
 //   summary              optional element shown above the two panels
-const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail, summary }) => {
+const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail, summary, alertOf }) => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   const { isAdmin } = useAuth();
@@ -191,6 +191,8 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
           >
             {list.slice(0, listState.limit).map((v) => {
               const exact = !!query && v.mid === query;
+              const alert = !query && alertOf?.(v);
+              const red = theme.palette.error.main;
               return (
               <ListItemButton
                 key={v.id}
@@ -200,6 +202,16 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
                   display: "flex",
                   gap: 1,
                   alignItems: "center",
+                  // needs attention (e.g. blank maintenance items): glows red
+                  ...(alert
+                    ? {
+                        my: 0.5,
+                        borderRadius: "10px",
+                        backgroundColor: alpha(red, 0.1),
+                        boxShadow: `inset 0 0 0 1px ${alpha(red, 0.75)}, 0 0 12px ${alpha(red, 0.35)}`,
+                        "&:hover": { backgroundColor: alpha(red, 0.18) },
+                      }
+                    : {}),
                   // searching: every match glows teal, an exact MID match pulses
                   ...(query
                     ? {
