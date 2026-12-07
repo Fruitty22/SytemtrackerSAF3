@@ -4,7 +4,6 @@ import { useNavigate } from "react-router";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CelebrationOutlinedIcon from "@mui/icons-material/CelebrationOutlined";
 import { PANEL } from "../../theme";
-import { MAINTENANCE_FIELDS } from "../../../shared/config.js";
 
 const DAY = 86400000;
 
@@ -14,7 +13,9 @@ export default function Focus({ list, deployOf, user, isMine }) {
   const navigate = useNavigate();
   const todo = useMemo(() => {
     const now = Date.now();
-    const blank = list.filter((v) => Object.keys(v.maintenance ?? {}).length < MAINTENANCE_FIELDS.length).length;
+    // blank = a COUNTED item with no Y / N yet. Items disregarded for the vehicle's
+    // type (e.g. P-PLATE on a crane) don't need filling in, so they're left out.
+    const blank = list.filter((v) => deployOf(v).itemRows.some((r) => r.counted && !String(r.value ?? "").trim())).length;
     const itemN = list.filter((v) => deployOf(v).reasons.some((r) => r.kind === "maintenance")).length;
     const stale = list.filter((v) => now - new Date(v.updatedAt || 0).getTime() > 14 * DAY).length;
     const rows = [];
