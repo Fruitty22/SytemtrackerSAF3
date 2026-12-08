@@ -46,7 +46,6 @@ const pages = {
 
 // FAST PAGE SWITCHING
 // Instead of throwing a page away when you leave it and building it again when
-// you come back, every page is kept alive in a React <Activity>:
 //   - the page you're on is "visible"
 //   - pages you've left are "hidden" (kept, with their filters and scroll
 //     state, and only updated when the phone is idle)
