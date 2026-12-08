@@ -253,6 +253,13 @@ const BlockEditor = ({ vehicle }) => {
             <ListItem
               key={field.name}
               disablePadding
+              // phone: a row with a value uses two lines - the switch stays on the first line
+              sx={{
+                "&& .MuiListItemSecondaryAction-root": {
+                  top: { xs: record ? "8px" : "50%", sm: "50%" },
+                  transform: { xs: record ? "none" : "translateY(-50%)", sm: "translateY(-50%)" },
+                },
+              }}
               secondaryAction={
                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                   <Tooltip
@@ -272,7 +279,11 @@ const BlockEditor = ({ vehicle }) => {
                       />
                     </span>
                   </Tooltip>
-                  <Typography variant="caption" sx={{ width: 58, color: counted ? "text.secondary" : "warning.main" }}>
+                  <Typography
+                    variant="caption"
+                    // phone: hidden - the field name already says "ignored for ..."
+                    sx={{ display: { xs: "none", sm: "block" }, width: 58, color: counted ? "text.secondary" : "warning.main" }}
+                  >
                     {counted ? "counted" : "ignored"}
                   </Typography>
                   <Tooltip title={record ? `Clear ${field.name}` : ""}>
@@ -291,9 +302,21 @@ const BlockEditor = ({ vehicle }) => {
                 </Box>
               }
             >
-              <ListItemButton onClick={() => toggle(field.name)} sx={{ gap: 1.5, pr: 20 }}>
+              <ListItemButton
+                onClick={() => toggle(field.name)}
+                // phone: a grid, so a value on the second line sits in the same column as "blank"
+                sx={{
+                  display: { xs: "grid", sm: "flex" },
+                  gridTemplateColumns: "auto 96px minmax(0, 1fr)",
+                  alignItems: "center",
+                  columnGap: { xs: 1, sm: 1.5 },
+                  rowGap: { xs: 0.25, sm: 1.5 },
+                  pr: { xs: record ? 1 : "96px", sm: 20 },
+                  pl: { xs: 1, sm: 2 },
+                }}
+              >
                 <Checkbox edge="start" size="small" checked={selected.includes(field.name)} tabIndex={-1} sx={{ p: 0.5 }} />
-                <Box sx={{ minWidth: 150 }}>
+                <Box sx={{ width: { xs: 96, sm: "auto" }, minWidth: { xs: 96, sm: 150 }, flexShrink: 0 }}>
                   <Typography sx={{ fontWeight: 700 }}>{field.name}</Typography>
                   {vehicleIgnored && (
                     <Typography variant="caption" sx={{ color: "warning.main", display: "block" }}>
@@ -306,10 +329,18 @@ const BlockEditor = ({ vehicle }) => {
                     </Typography>
                   )}
                 </Box>
-                <Box sx={{ minWidth: 120 }}>
+                <Box
+                  sx={{
+                    minWidth: { xs: 0, sm: 120 },
+                    flex: { sm: 1, md: "0 0 auto" },
+                    gridColumn: 3,
+                    gridRow: { xs: record ? 2 : 1 },
+                  }}
+                >
                   {record ? (
                     <Chip
                       size="small"
+                      sx={{ maxWidth: "100%" }}
                       label={record.value}
                       color={blocking ? "error" : "default"}
                       variant={blocking ? "filled" : "outlined"}
@@ -328,9 +359,23 @@ const BlockEditor = ({ vehicle }) => {
                       {when}
                     </Typography>
                   )}
+                  {/* phone: who / when goes under the value, so it can't run into the switch */}
+                  {record && (
+                    <Typography
+                      variant="caption"
+                      sx={{ display: { xs: "block", md: "none" }, opacity: 0.6, mt: 0.25, lineHeight: 1.3 }}
+                    >
+                      {formatDateTime(record.updatedAt)} · {record.updatedBy}
+                      {!blocking && phase === "on" && " · doesn't block"}
+                    </Typography>
+                  )}
                 </Box>
                 {record && (
-                  <Typography variant="caption" sx={{ opacity: 0.6, minWidth: 0 }} noWrap>
+                  <Typography
+                    variant="caption"
+                    sx={{ display: { xs: "none", md: "block" }, opacity: 0.6, minWidth: 0 }}
+                    noWrap
+                  >
                     {formatDateTime(record.updatedAt)} · {record.updatedBy}
                     {!blocking && phase === "on" && " · doesn't block"}
                   </Typography>

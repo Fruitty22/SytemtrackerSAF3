@@ -141,7 +141,7 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "minmax(280px, 380px) 1fr" },
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(280px, 380px) minmax(0, 1fr)" },
           gap: "20px",
           alignItems: "start",
         }}
