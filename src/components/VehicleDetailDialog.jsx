@@ -1,3 +1,4 @@
+import { blockDatesText } from "../../shared/deployability.js";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -180,6 +181,17 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
                           <TableCell sx={{ fontWeight: 700, pl: 0, whiteSpace: "nowrap" }}>{r.field}</TableCell>
                           <TableCell sx={{ color: r.blocks ? "error.main" : undefined }}>
                             {r.value || "-"}
+                            {(r.from || r.until) && (
+                              <Typography
+                                variant="caption"
+                                component="div"
+                                sx={{ color: r.window === "on" ? "text.secondary" : "warning.main" }}
+                              >
+                                {r.window === "ended" ? "Ended · " : r.window === "upcoming" ? "Starts · " : ""}
+                                {blockDatesText(r)}
+                                {r.window !== "on" ? " · doesn't block" : ""}
+                              </Typography>
+                            )}
                             {ignoredText(r, vehicle.type) && (
                               <Typography variant="caption" component="div" sx={{ color: "warning.main" }}>
                                 {ignoredText(r, vehicle.type)}

@@ -292,19 +292,19 @@ export function VehiclesProvider({ children }) {
   // AVAILABLE / DEPLOYED / UNAVAILABLE for every vehicle (today, including
   // today's calendar bookings), worked out once per change
   const deployMap = useMemo(
-    () => new Map(vehicles.map((v) => [v.id, deployability(v, disregards, todayEvents.get(v.id) ?? [])])),
+    () => new Map(vehicles.map((v) => [v.id, deployability(v, disregards, todayEvents.get(v.id) ?? [], today)])),
     // criteria: the lists deployability() reads change with it
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [vehicles, disregards, todayEvents, criteria]
+    [vehicles, disregards, todayEvents, criteria, today]
   );
   const deployOf = useCallback(
-    (vehicle) => deployMap.get(vehicle.id) ?? deployability(vehicle, disregards, todayEvents.get(vehicle.id) ?? []),
-    [deployMap, disregards, todayEvents]
+    (vehicle) => deployMap.get(vehicle.id) ?? deployability(vehicle, disregards, todayEvents.get(vehicle.id) ?? [], today),
+    [deployMap, disregards, todayEvents, today]
   );
   // the same, for a vehicle as it WOULD be (not cached - e.g. before a change is saved)
   const deployPreview = useCallback(
-    (vehicle) => deployability(vehicle, disregards, todayEvents.get(vehicle.id) ?? []),
-    [disregards, todayEvents]
+    (vehicle) => deployability(vehicle, disregards, todayEvents.get(vehicle.id) ?? [], today),
+    [disregards, todayEvents, today]
   );
 
   // suggested types = the defaults + every type already in use

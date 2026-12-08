@@ -618,7 +618,7 @@ export function assistantRoutes(ctx) {
       else if (undo) memo.lastAction.undo.push(...(Array.isArray(undo) ? undo : [undo]));
     };
     const todayEvents = eventsByVehicleOn(D.events, today);
-    const statusOf = (v) => deployability(v, D.disregards, todayEvents.get(v.id) ?? []);
+    const statusOf = (v) => deployability(v, D.disregards, todayEvents.get(v.id) ?? [], today);
     const byMid = (mid) => {
       const key = String(mid ?? "").trim().toUpperCase();
       return visible.find((v) => v.mid === key) ?? null;
@@ -1253,7 +1253,7 @@ export function assistantRoutes(ctx) {
         if (!changes.length) return { error: "Nothing would change - the vehicle already has those values." };
         const check = tryValidate(() => patchedVehicle(v, patch, user));
         if (check.error) return { error: check.error };
-        const after = deployability(check.value, D.disregards, todayEvents.get(v.id) ?? []);
+        const after = deployability(check.value, D.disregards, todayEvents.get(v.id) ?? [], today);
         const action = {
           id: `a${actions.length + 1}`,
           kind: "update",

@@ -528,6 +528,8 @@ export function createApi({ store = createStore() } = {}) {
       }
 
       // blocked-style fields: { "OVERSEAS": { value: "EX WALLABY" }, "TASKING": null }
+      // a dated field (ICT) may also have { from: "2026-12-08", until: "2026-12-20" }:
+      // it only counts between those dates (both optional, inclusive)
       if ("blocks" in body) {
         const changes = body.blocks;
         if (!changes || typeof changes !== "object") fail(400, "Invalid blocked-field data.");
@@ -539,7 +541,17 @@ export function createApi({ store = createStore() } = {}) {
             delete v.blocks[field];
             continue;
           }
-          v.blocks[field] = { value, updatedAt: now(), updatedBy: user.name };
+          const record = { value, updatedAt: now(), updatedBy: user.name };
+          if (BLOCK_FIELDS.find((f) => f.name === field)?.dated) {
+            const from = entry?.from ? String(entry.from) : "";
+            const until = entry?.until ? String(entry.until) : "";
+            if (from && !isIsoDate(from)) fail(400, `${field}: choose a valid From date.`);
+            if (until && !isIsoDate(until)) fail(400, `${field}: choose a valid Until date.`);
+            if (from && until && until < from) fail(400, `${field}: Until can't be before From.`);
+            if (from) record.from = from;
+            if (until) record.until = until;
+          }
+          v.blocks[field] = record;
         }
       }
 

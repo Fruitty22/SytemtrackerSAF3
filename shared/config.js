@@ -76,7 +76,9 @@ export const BLOCK_FIELDS = [
   { name: "SELF DRIVE", options: [] },
   { name: "TLOAN", options: [] },
   { name: "OVERSEAS", options: [] },
-  { name: "ICT", options: [] },
+  // dated: the value only counts From .. Until (inclusive), then stops on its
+  // own - no need to remember to clear it (shared/deployability.js blockWindow)
+  { name: "ICT", options: [], dated: true },
   { name: "STANDBY", options: [] },
   { name: "WORKSHOP", options: ["Y"] },
   { name: "VOR STATUS", options: ["X"], blockValues: ["X"] },

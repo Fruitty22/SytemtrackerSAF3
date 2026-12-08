@@ -16,7 +16,7 @@ import {
   MAINTENANCE_FIELDS,
   MAINTENANCE_LEVELS,
 } from "./config.js";
-import { eventField, kindOf } from "./schedule.js";
+import { eventField, isoDate, kindOf } from "./schedule.js";
 import { normalizeTitle } from "./titles.js";
 import { isNoValue, statusFromText, SVC_STATUS_FIELD } from "./values.js";
 
@@ -33,6 +33,19 @@ export function blocksVehicle(field, value) {
   if (!field.blockValues) return true;
   // like the macro: VOR STATUS blocks when the value CONTAINS an X ("X", "X 22/9")
   return field.blockValues.some((b) => text.toUpperCase().includes(b.toUpperCase()));
+}
+
+// A dated entry (ICT) only counts between its From and Until dates, both
+// inclusive. Either date may be blank (no start / no end).
+//   "on"       counts today
+//   "upcoming" From is after today - doesn't count yet
+//   "ended"    Until is before today - doesn't count any more
+export function blockWindow(record, today = isoDate()) {
+  const from = record?.from || "";
+  const until = record?.until || "";
+  if (from && today < from) return "upcoming";
+  if (until && today > until) return "ended";
+  return "on";
 }
 
 // Disregards for a type. Types that differ only in spaces, case or punctuation
@@ -52,16 +65,30 @@ export function disregardsFor(disregards, type) {
 // `scheduled` = calendar bookings that are on TODAY for this vehicle (see
 // shared/schedule.js). A tasking booking counts like TASKING (so it can be
 // ignored the same way); servicing / maintenance bookings always count.
-export function deployability(vehicle, disregards = {}, scheduled = []) {
+export function deployability(vehicle, disregards = {}, scheduled = [], today = isoDate()) {
   const byType = new Set(disregardsFor(disregards, vehicle.type));
   const byVehicle = new Set(vehicle.ignoredBlocks ?? []);
 
   // ignoredBy: "type" | "vehicle" | null
+  // window: "on" | "upcoming" | "ended" (only dated fields such as ICT have dates)
   const blockRows = BLOCK_FIELDS.map((field) => {
-    const value = String(vehicle.blocks?.[field.name]?.value ?? "").trim();
+    const record = vehicle.blocks?.[field.name];
+    const value = String(record?.value ?? "").trim();
+    const from = record?.from || "";
+    const until = record?.until || "";
+    const window = blockWindow(record, today);
     const ignoredBy = byVehicle.has(field.name) ? "vehicle" : byType.has(field.name) ? "type" : null;
     const counted = !ignoredBy;
-    return { field: field.name, value, counted, ignoredBy, blocks: counted && blocksVehicle(field, value) };
+    return {
+      field: field.name,
+      value,
+      from,
+      until,
+      window,
+      counted,
+      ignoredBy,
+      blocks: counted && window === "on" && blocksVehicle(field, value),
+    };
   });
 
   const itemRows = MAINTENANCE_FIELDS.map((field) => {
@@ -114,9 +141,31 @@ export const STATUS_STYLE = {
   unavailable: { color: "error" },
 };
 
-// Any blocked-style field filled in (counted or not) - "is it on the blocked list?"
-export const hasBlockRecord = (vehicle) =>
-  Object.values(vehicle.blocks ?? {}).some((entry) => String(entry?.value ?? "").trim());
+// Any blocked-style field filled in (counted or not) and in force today -
+// "is it on the blocked list?" An ICT that has ended (or not started yet)
+// doesn't put it on the list.
+export const hasBlockRecord = (vehicle) => {
+  const today = isoDate();
+  return Object.values(vehicle.blocks ?? {}).some(
+    (entry) => String(entry?.value ?? "").trim() && blockWindow(entry, today) === "on"
+  );
+};
+
+// "8 Dec 2026" / "8 Dec - 20 Dec 2026" / "from 8 Dec 2026" / "until 20 Dec 2026"
+const shortDate = (iso, withYear = true) => {
+  const [y, m, d] = String(iso).split("-").map(Number);
+  if (!y || !m || !d) return String(iso);
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
+  return withYear ? `${d} ${month} ${y}` : `${d} ${month}`;
+};
+export function blockDatesText(record) {
+  const from = record?.from || "";
+  const until = record?.until || "";
+  if (from && until) return `${shortDate(from, from.slice(0, 4) !== until.slice(0, 4))} - ${shortDate(until)}`;
+  if (from) return `from ${shortDate(from)}`;
+  if (until) return `until ${shortDate(until)}`;
+  return "";
+}
 
 export const statusLabel = (status) =>
   ({ available: DEPLOY_LABELS.yes, deployed: DEPLOY_LABELS.deployed, unavailable: DEPLOY_LABELS.no })[status] ??
