@@ -184,6 +184,28 @@ export function VehiclesProvider({ children }) {
     [upsert]
   );
 
+  // Block / clear the same fields on several vehicles in one go (Edit Blocked,
+  // ticked vehicles). The key press may ask ONCE about all their keys first -
+  // see bulkGuard (null | "cancel" | { after(savedVehicles) }).
+  const bulkGuard = useRef(null);
+  const setBulkGuard = useCallback((fn) => (bulkGuard.current = fn), []);
+  const blockVehicles = useCallback(
+    async (ids, blocks) => {
+      const befores = ids.map((id) => vehiclesRef.current.find((v) => v.id === id)).filter(Boolean);
+      const decision = bulkGuard.current ? await bulkGuard.current(befores, { blocks }) : null;
+      if (decision === "cancel") {
+        const err = new Error("Not saved - cancelled.");
+        err.cancelled = true;
+        throw err;
+      }
+      const { vehicles: saved } = await api("/vehicles/blocks", { method: "POST", body: { ids, blocks } });
+      saved.forEach(upsert);
+      if (decision?.after) await decision.after(saved);
+      return saved;
+    },
+    [upsert]
+  );
+
   // ---- key press
   const keyCall = useCallback(
     async (path, body, method = "POST") => {
@@ -351,10 +373,12 @@ export function VehiclesProvider({ children }) {
       editKeySlot,
       setKeyPressEnabled,
       setSaveGuard,
+      setBulkGuard,
+      blockVehicles,
       setEventGuard,
       deployPreview,
     }),
-    [setKeyPressEnabled, setEventGuard, keys, moveKey, confirmKeys, checkKeys, editKeySlot, setSaveGuard, deployPreview, vehicles, users, upsertUser, vehicleTypes, disregards, disregardsUpdated, saveDisregards, criteria, saveCriteria, valueMeanings, deployOf, events, today, createEvent, updateEvent, deleteEvent, loading, slow, error, refresh, createVehicle, updateVehicle, deleteVehicle, importVehicles, assignVehicles, deleteVehicles]
+    [setBulkGuard, blockVehicles, setKeyPressEnabled, setEventGuard, keys, moveKey, confirmKeys, checkKeys, editKeySlot, setSaveGuard, deployPreview, vehicles, users, upsertUser, vehicleTypes, disregards, disregardsUpdated, saveDisregards, criteria, saveCriteria, valueMeanings, deployOf, events, today, createEvent, updateEvent, deleteEvent, loading, slow, error, refresh, createVehicle, updateVehicle, deleteVehicle, importVehicles, assignVehicles, deleteVehicles]
   );
 
   return <VehiclesContext.Provider value={value}>{children}</VehiclesContext.Provider>;

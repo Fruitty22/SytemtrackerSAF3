@@ -4,6 +4,8 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
+  Chip,
   List,
   ListItemButton,
   MenuItem,
@@ -65,7 +67,10 @@ import { byMid } from "../utils/vehicle";
 //   renderBadge(v)       what to show next to each MID in the list
 //   renderDetail(v)      the editor for the selected vehicle
 //   summary              optional element shown above the two panels
-const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail, summary, alertOf }) => {
+//   renderBulk(list, clear)  optional: each vehicle gets a tick box; with any
+//                        ticked, the right side shows this instead (change
+//                        them all at once). clear() unticks them all.
+const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail, summary, alertOf, renderBulk }) => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   const { isAdmin } = useAuth();
@@ -75,6 +80,16 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
   const [search, setSearch] = useState("");
   const [show, setShow] = useState(filters?.[0]?.value ?? "ALL");
   const [selectedId, setSelectedId] = useState(null);
+  // ticked vehicles (only when the page offers renderBulk)
+  const [ticked, setTicked] = useState(() => new Set());
+  const tick = (id) =>
+    setTicked((t) => {
+      const next = new Set(t);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const clearTicked = () => setTicked(new Set());
 
   // opened from a vehicle's details (…?vehicle=<id>): select that vehicle
   const { search: urlQuery, pathname } = useLocation();
@@ -119,6 +134,17 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
   );
 
   const selected = vehicles.find((v) => v.id === selectedId) ?? null;
+  // ticked vehicles that still exist (one may have been deleted meanwhile)
+  const tickedList = useMemo(() => vehicles.filter((v) => ticked.has(v.id)).sort(byMid), [vehicles, ticked]);
+  const bulk = !!renderBulk && tickedList.length > 0;
+  const allShownTicked = list.length > 0 && list.every((v) => ticked.has(v.id));
+  const toggleAllShown = () =>
+    setTicked((t) => {
+      const next = new Set(t);
+      if (allShownTicked) list.forEach((v) => next.delete(v.id));
+      else list.forEach((v) => next.add(v.id));
+      return next;
+    });
   // only the first 50 are drawn (search / filter to find others, or "+50 more")
   const listState = useShowMore(list.length, 50);
 
@@ -174,9 +200,27 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
             )}
           </Box>
 
-          <Typography variant="h6" sx={{ color: colors.grey[300], mb: 0.5 }}>
-            MID number ({list.length})
-          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5, minHeight: 34 }}>
+            {renderBulk && (
+              <Checkbox
+                size="small"
+                checked={allShownTicked}
+                indeterminate={!allShownTicked && list.some((v) => ticked.has(v.id))}
+                onChange={toggleAllShown}
+                disabled={list.length === 0}
+                slotProps={{ input: { "aria-label": `Tick all ${list.length} shown` } }}
+                sx={{ p: 0.5, ml: 0.75 }}
+              />
+            )}
+            <Typography variant="h6" sx={{ color: colors.grey[300], flex: 1 }}>
+              MID number ({list.length})
+            </Typography>
+            {bulk && (
+              <Button size="small" color="secondary" onClick={clearTicked} sx={{ whiteSpace: "nowrap" }}>
+                {tickedList.length} ticked · Clear
+              </Button>
+            )}
+          </Box>
           <List
             dense
             disablePadding
@@ -196,8 +240,9 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
               return (
               <ListItemButton
                 key={v.id}
-                selected={v.id === selectedId}
-                onClick={() => setSelectedId(v.id)}
+                selected={bulk ? ticked.has(v.id) : v.id === selectedId}
+                // while vehicles are ticked, a click ticks / unticks
+                onClick={() => (bulk ? tick(v.id) : setSelectedId(v.id))}
                 sx={{
                   display: "flex",
                   gap: 1,
@@ -230,6 +275,16 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
                     : {}),
                 }}
               >
+                {renderBulk && (
+                  <Checkbox
+                    size="small"
+                    checked={ticked.has(v.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => tick(v.id)}
+                    slotProps={{ input: { "aria-label": `Tick ${v.mid}` } }}
+                    sx={{ p: 0.5, ml: -0.5 }}
+                  />
+                )}
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 700, fontSize: 15 }}>
                     <MidWithMatch mid={v.mid} query={query} color={glow} />
@@ -264,7 +319,29 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
 
         {/* RIGHT: edit the selected vehicle */}
         <Box sx={{ ...PANEL, p: { xs: 2, sm: 3 }, minHeight: 300 }}>
-          {selected ? (
+          {bulk ? (
+            <>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, flexWrap: "wrap", mb: 1.5 }}>
+                <Box>
+                  <Typography variant="h2" sx={{ fontWeight: "bold", color: colors.grey[100] }}>
+                    {tickedList.length} vehicle{tickedList.length === 1 ? "" : "s"}
+                  </Typography>
+                  <Typography variant="h5" sx={{ color: colors.greenAccent[400] }}>
+                    ticked in the list - change them all at once
+                  </Typography>
+                </Box>
+                <Button size="small" color="inherit" onClick={clearTicked}>
+                  Untick all
+                </Button>
+              </Box>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 2, maxHeight: 96, overflowY: "auto" }}>
+                {tickedList.map((v) => (
+                  <Chip key={v.id} size="small" label={v.mid} onDelete={() => tick(v.id)} />
+                ))}
+              </Box>
+              {renderBulk(tickedList, clearTicked)}
+            </>
+          ) : selected ? (
             <>
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, flexWrap: "wrap", mb: 2 }}>
                 <Box>
@@ -290,8 +367,9 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
             </>
           ) : (
             <Box sx={{ height: 260, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Typography sx={{ color: colors.grey[300] }}>
+              <Typography sx={{ color: colors.grey[300], textAlign: "center", px: 2 }}>
                 Select a vehicle from the list to see and change it.
+                {renderBulk ? " Tick several to change them all at once." : ""}
               </Typography>
             </Box>
           )}

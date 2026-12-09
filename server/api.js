@@ -1547,6 +1547,30 @@ export function createApi({ store = createStore() } = {}) {
         return { moved };
       }),
 
+      // Block (or clear) the same fields on several vehicles at once (Edit
+      // Blocked: tick vehicles in the list). body: { ids, blocks } - blocks as
+      // in PATCH /vehicles/:id, e.g. { "ICT": { value, from, until }, "TASKING": null }.
+      // Only vehicles you're allowed to see are changed.
+      route("POST", "/api/vehicles/blocks", "user", ({ user, body }) => {
+        const ids = Array.isArray(body.ids) ? body.ids : fail(400, "No vehicles chosen.");
+        if (!ids.length) fail(400, "No vehicles chosen.");
+        if (ids.length > 1000) fail(400, "Too many vehicles at once.");
+        if (!body.blocks || typeof body.blocks !== "object" || !Object.keys(body.blocks).length) {
+          fail(400, "Choose at least one field.");
+        }
+        const wanted = new Set(ids);
+        const changed = [];
+        D.vehicles = D.vehicles.map((v) => {
+          if (!wanted.has(v.id) || !canSeeVehicle(user, v)) return v;
+          const updated = patchedVehicle(v, { blocks: body.blocks }, user);
+          changed.push(updated);
+          return updated;
+        });
+        if (!changed.length) fail(404, "None of those vehicles were found.");
+        db.save();
+        return { vehicles: changed.map(vehicleOut) };
+      }),
+
       // Delete several vehicles at once (only ones you're allowed to see)
       route("POST", "/api/vehicles/delete", "user", ({ user, body }) => {
         const ids = new Set(Array.isArray(body.ids) ? body.ids : []);

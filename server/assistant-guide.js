@@ -79,9 +79,15 @@ export const HELP_GUIDE = `
 - Clear one item (red bin button on its row) or all. Items ignored for the vehicle's type are marked.
 
 ### Edit Blocked Vehicles (everyone)
-- Pick a vehicle, tick fields (TASKING, OVERSEAS, VOR STATUS...), pick a value from the drop-down
-  (or "Other..." to type one), Apply. Clear a field to unblock it.
-- Each field has a switch to count / ignore it for THIS vehicle only.
+- Pick a vehicle, tick fields (TASKING, OVERSEAS, VOR STATUS...), type a value (suggestions show values in use
+  today), Apply. Clear a field to unblock it.
+- ICT has "ICT from" / "ICT until" dates: it only blocks between them and stops by itself after Until.
+- Each field has a switch to count / ignore it for THIS vehicle only ("Edit what counts").
+- MASS BLOCK: tick the boxes next to several MIDs in the list (or the box at the top to tick every vehicle shown,
+  e.g. after picking a vehicle type). The right side then changes all of them at once: 1. pick the fields,
+  2. type the value (+ ICT dates), then "Block N vehicles" - or "Clear ... on N" to unblock that field on all.
+  It warns if some already have a value (it gets replaced). The key press asks once for all their keys.
+  "Untick all" / "Done" goes back to one vehicle at a time.
 
 ### Fleet Commander Dashboard (everyone)
 - Your own fleet: available / deployed / on tasking / unavailable totals, readiness %, tasking groups,

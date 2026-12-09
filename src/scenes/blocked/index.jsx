@@ -398,6 +398,214 @@ const BlockEditor = ({ vehicle }) => {
   );
 };
 
+// MASS BLOCK: several vehicles ticked in the list. Pick the fields, type the
+// value (+ ICT dates), then block them all - or clear those fields on all.
+const BulkBlocker = ({ list, clear }) => {
+  const { vehicles, blockVehicles, disregards } = useVehicles();
+  const [fields, setFields] = useState([]);
+  const [value, setValue] = useState("");
+  const [from, setFrom] = useState("");
+  const [until, setUntil] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+  const [confirm, setConfirm] = useState(null); // "block" | "clear"
+
+  const suggestions = useMemo(() => {
+    const today = isoDate();
+    const names = fields.length ? fields : BLOCK_FIELDS.map((f) => f.name);
+    const values = new Set();
+    for (const name of names) {
+      for (const option of BLOCK_FIELDS.find((f) => f.name === name)?.options ?? []) values.add(option);
+      for (const v of vehicles) {
+        const record = v.blocks?.[name];
+        if (record?.value && blockWindow(record, today) === "on") values.add(record.value);
+      }
+    }
+    return [...values].sort((a, b) => a.localeCompare(b));
+  }, [fields, vehicles]);
+
+  const dated = fields.some(isDated);
+  const dateError = dated && from && until && until < from ? "Until can't be before From." : "";
+  const toggle = (name) => {
+    const on = fields.includes(name);
+    setFields(on ? fields.filter((f) => f !== name) : [...fields, name]);
+    if (!on && isDated(name) && !from) setFrom(isoDate());
+  };
+
+  const v = value.trim().toUpperCase();
+  // vehicles that already have something in the chosen fields (it gets replaced / cleared)
+  const filled = list.filter((veh) => fields.some((f) => veh.blocks?.[f]?.value));
+  // vehicles of a type that disregards a chosen field: the value is set but doesn't count
+  const ignoredFor = list.filter((veh) => {
+    const off = new Set([...disregardsFor(disregards, veh.type), ...(veh.ignoredBlocks ?? [])]);
+    return fields.some((f) => off.has(f));
+  });
+  const notBlocking = fields
+    .map((name) => BLOCK_FIELDS.find((f) => f.name === name))
+    .filter((f) => f?.blockValues && v && !blocksVehicle(f, v))
+    .map((f) => `${f.name} only blocks for ${f.blockValues.join(" / ")}`);
+
+  const run = async (kind) => {
+    setConfirm(null);
+    setBusy(true);
+    setMessage(null);
+    const blocks = Object.fromEntries(
+      fields.map((f) => [f, kind === "clear" ? null : isDated(f) ? { value: v, from, until } : { value: v }])
+    );
+    try {
+      const saved = await blockVehicles(
+        list.map((x) => x.id),
+        blocks
+      );
+      const when = kind === "block" && dated ? blockDatesText({ from, until }) : "";
+      setMessage({
+        severity: "success",
+        text:
+          kind === "clear"
+            ? `${fields.join(", ")} cleared on ${saved.length} vehicle(s).`
+            : `${fields.join(", ")} set to "${v}"${when ? ` (${when})` : ""} on ${saved.length} vehicle(s).`,
+      });
+      setFields([]);
+      setValue("");
+      setFrom("");
+      setUntil("");
+    } catch (err) {
+      setMessage({ severity: err.cancelled ? "info" : "error", text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const n = list.length;
+  const mids = list.length > 20 ? `${list.slice(0, 20).map((x) => x.mid).join(", ")} and ${list.length - 20} more` : list.map((x) => x.mid).join(", ");
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      <Box>
+        <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
+          1. Fields
+        </Typography>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+          {BLOCK_FIELDS.map((f) => {
+            const on = fields.includes(f.name);
+            const already = list.filter((veh) => veh.blocks?.[f.name]?.value).length;
+            return (
+              <Chip
+                key={f.name}
+                label={already ? `${f.name} (${already} set)` : f.name}
+                color={on ? "error" : "default"}
+                variant={on ? "filled" : "outlined"}
+                onClick={() => toggle(f.name)}
+                sx={{ fontWeight: 700 }}
+              />
+            );
+          })}
+        </Box>
+      </Box>
+
+      <Box>
+        <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
+          2. Value{dated ? " and ICT dates" : ""}
+        </Typography>
+        <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "flex-start" }}>
+          <Autocomplete
+            freeSolo
+            size="small"
+            options={suggestions}
+            inputValue={value}
+            onInputChange={(e, next) => setValue((next ?? "").toUpperCase())}
+            sx={{ flex: "1 1 220px", maxWidth: 340 }}
+            renderInput={(params) => <TextField {...params} label="Value" placeholder="e.g. EX WALLABY" />}
+          />
+          {dated && (
+            <>
+              <TextField
+                size="small"
+                type="date"
+                label="ICT from"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+                sx={{ width: 170 }}
+              />
+              <TextField
+                size="small"
+                type="date"
+                label="ICT until"
+                value={until}
+                onChange={(e) => setUntil(e.target.value)}
+                error={!!dateError}
+                helperText={dateError || (until ? "" : "Blank = until cleared")}
+                slotProps={{ inputLabel: { shrink: true }, formHelperText: { sx: { m: 0, mt: 0.25 } } }}
+                sx={{ width: 170 }}
+              />
+            </>
+          )}
+        </Box>
+      </Box>
+
+      {notBlocking.length > 0 && <Alert severity="info">{notBlocking.join(". ")}.</Alert>}
+      {fields.length > 0 && filled.length > 0 && (
+        <Alert severity="warning">
+          {filled.length} of the {n} already have a value in {fields.length > 1 ? "these fields" : fields[0]}: blocking replaces it.
+        </Alert>
+      )}
+      {fields.length > 0 && ignoredFor.length > 0 && (
+        <Alert severity="info">
+          {ignoredFor.length} of the {n} ignore {fields.length > 1 ? "one of these fields" : fields[0]} (Manage Disregards or the
+          vehicle&apos;s own switch): the value is saved but won&apos;t block them.
+        </Alert>
+      )}
+      {message && (
+        <Alert severity={message.severity} onClose={() => setMessage(null)}>
+          {message.text}
+        </Alert>
+      )}
+
+      <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+        <Button
+          variant="contained"
+          color="error"
+          size="large"
+          disabled={busy || !fields.length || !v || !!dateError}
+          onClick={() => setConfirm("block")}
+        >
+          Block {n} vehicle{n === 1 ? "" : "s"}
+        </Button>
+        <Button
+          variant="outlined"
+          color="inherit"
+          size="large"
+          disabled={busy || !fields.length || !filled.length}
+          onClick={() => setConfirm("clear")}
+        >
+          Clear {fields.length > 1 ? "these fields" : fields[0] || "fields"} on {n}
+        </Button>
+        <Box sx={{ flex: 1 }} />
+        <Button color="inherit" onClick={clear} disabled={busy}>
+          Done
+        </Button>
+      </Box>
+
+      <ConfirmDialog
+        open={!!confirm}
+        title={
+          confirm === "clear"
+            ? `Clear ${fields.join(", ")} on ${n} vehicle(s)?`
+            : `Block ${n} vehicle(s)?`
+        }
+        message={
+          confirm === "clear"
+            ? `${fields.join(", ")} goes back to blank on ${mids}.`
+            : `${fields.join(", ")} = "${v}"${dated ? ` (${blockDatesText({ from, until }) || "no end date"})` : ""} on ${mids}.${filled.length ? ` ${filled.length} already have a value there - it gets replaced.` : ""}`
+        }
+        confirmLabel={confirm === "clear" ? "Clear" : "Block"}
+        onConfirm={() => run(confirm)}
+        onClose={() => setConfirm(null)}
+      />
+    </Box>
+  );
+};
+
 const BlockedSummary = () => {
   const { vehicles } = useVehicles();
   const blocked = vehicles.filter(hasBlockRecord).length;
@@ -422,6 +630,7 @@ const Blocked = () => (
     filters={filters}
     renderBadge={(v) => <BlockedChip vehicle={v} />}
     renderDetail={(v) => <BlockEditor vehicle={v} />}
+    renderBulk={(list, clear) => <BulkBlocker list={list} clear={clear} />}
   />
 );
 
