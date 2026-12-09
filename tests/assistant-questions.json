@@ -378,7 +378,7 @@
      "ask": "top problems",
      "expect": {
       "replyHas": [
-       "By reason"
+       "Biggest blocker", "Quick wins"
       ]
      }
     }
@@ -850,6 +850,14 @@
      }
     }
    ]
-  }
- ]
+  },
+  {"name": "messy: singlish count", "steps": [{"ask": "hw many veh got prob ah", "expect": {"replyHas": ["ready today", "unavailable"]}}]},
+  {"name": "messy: typo in type", "steps": [{"ask": "which vamtacc rosak lah", "expect": {"replyHas": ["VAMTAC", "UNAVAILABLE"]}}]},
+  {"name": "messy: readiness typo + 5t", "steps": [{"ask": "wat is the readyness for 5t gs", "expect": {"replyHas": ["5 TON GS", "Readiness"]}}]},
+  {"name": "insights: fix first", "steps": [{"ask": "what should i fix first", "expect": {"replyHas": ["Quick wins", "Biggest blocker"]}}]},
+  {"name": "insights: list quick wins", "steps": [{"ask": "list all the quick wins", "expect": {"replyHas": ["ONE fix away"]}}]},
+  {"name": "vague: block without field", "steps": [{"ask": "block 127", "expect": {"replyHas": ["which field"]}}]},
+  {"name": "vague: change without vehicle", "steps": [{"ask": "set aircon N", "expect": {"replyHas": ["which vehicle"]}}]},
+  {"name": "vague: nonsense gets choices", "steps": [{"ask": "asdf qwer zxcv", "expect": {"replyHas": ["Did you mean"]}}]}
+]
 }

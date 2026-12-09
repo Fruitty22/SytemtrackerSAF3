@@ -21,6 +21,8 @@ const COMMON = new Set(
     "these", "there", "where", "which", "while", "would", "could", "should", "about", "after",
     "again", "every", "all", "list", "show", "count", "counts", "counted", "ignore", "ignored",
     "disregard", "criteria", "commander", "commanders", "available", "deployed", "unavailable",
+    // "clear it", "clears" are the verb, not CLEAN(INESS)
+    "clear", "clears", "clearing", "cleans", "lean", "plate", "please", "ready", "fixed", "fixes", "finish", "finished",
   ].map(compact)
 );
 

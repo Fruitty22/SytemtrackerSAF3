@@ -11,6 +11,7 @@
 import { HELP_GUIDE } from "./assistant-guide.js";
 import { BLOCK_FIELDS, MAINTENANCE_FIELDS, DEPLOY_LABELS } from "../shared/config.js";
 import { closest, compact } from "./assistant-fuzzy.js";
+import { understand } from "./assistant-understand.js";
 
 // ---------------------------------------------------------------- help search
 
@@ -168,9 +169,12 @@ let NOTES = [];
 
 export function runBuiltin({ question, tools, today, user, prev = null }) {
   const h = tools.handlers;
-  let text = question.trim();
-  let lower = text.toLowerCase();
   NOTES = [];
+  // messy wording -> plain words first ("hw many veh got prob ah", "vamtacc", "tmr")
+  const understood = understand(question.trim(), { types: h._types?.() ?? [], names: h._names?.() ?? [] });
+  for (const f of understood.fixes) NOTES.push(`read ${f}`);
+  let text = understood.text;
+  let lower = text.toLowerCase();
 
   if (/^(hi|hello|hey|good (morning|afternoon|evening)|yo|sup)\b[\s!.]*$/i.test(text)) {
     return reply(`Hi ${user.name}! Ask me how to use a page, about your vehicles ("which are unavailable?"), or for a change ("set 21714 aircon N").`);
@@ -368,6 +372,56 @@ export function runBuiltin({ question, tools, today, user, prev = null }) {
     return reply(`${again ? "Count again" : "Stop counting"} **${names.join(", ")}** for every vehicle of ${r.cards.length === 1 ? "this type" : "these types"}:\n${lines.join("\n")}\n\nCheck each card and press **Confirm** to save.`);
   }
 
+  // ---- 0c. vague changes: ask back with choices instead of guessing
+  //   "unblock 21714" / "fix 21714" / "settle 21714" -> one choice per thing that stops it
+  //   "block 21714"                                     -> which field?
+  //   "set aircon N" (no vehicle)                       -> on which vehicles?
+  const vagueFix = /\b(unblock|fix|settle|sort out|sort|clear|release|make (it |them )?(available|ava|ready))\b/i.test(lower) && !howQ;
+  const vagueBlock = /\b(block|take (it |them )?out|make (it |them )?(unavailable|not available))\b/i.test(lower) && !/\bunblock\b/i.test(lower) && !howQ;
+  if ((vagueFix || vagueBlock) && known.length && !fields.length && known.length <= 5) {
+    if (vagueFix) {
+      const choices = [];
+      const lines = [];
+      for (const mid of known) {
+        const v = h.get_vehicle({ mid });
+        if (v.error) {
+          lines.push(`- ${v.error}`);
+          continue;
+        }
+        // what stops it: counted blocked fields with a value, counted items at N
+        const blocks = (v.blockedFields ?? []).filter((r) => r.counted && String(r.value ?? "").trim());
+        const items = (v.maintenanceItems ?? []).filter((r) => r.counted && /^n$/i.test(String(r.value).trim()));
+        if (!blocks.length && !items.length) {
+          lines.push(`- **${mid}** (${v.type}) is ${v.status}${(v.reasons ?? []).length ? ` (${v.reasons.join(", ")} - a booking; change it on the Calendar)` : " - nothing to fix"}.`);
+          continue;
+        }
+        lines.push(`- **${mid}** (${v.type}) is ${v.status}: ${[...blocks.map((r) => `${r.field} = ${r.value}`), ...items.map((r) => `${r.item} is N`)].join(", ")}`);
+        for (const r of blocks) choices.push(`Clear ${r.field} on ${mid}`);
+        for (const r of items) choices.push(`Set ${mid} ${r.item} Y`);
+      }
+      if (!choices.length) return reply(lines.join("\n"));
+      return reply(`${lines.join("\n")}\n\nWhich should I change? Tap one (you still confirm it after).`, choices);
+    }
+    const mid = known[0];
+    return reply(
+      `Block **${known.join(", ")}** with which field?`,
+      known.length === 1
+        ? [`Set ${mid} VOR STATUS X`, `Set ${mid} STANDBY Y`, `Set ${mid} WORKSHOP Y`, `Set ${mid} ICT Y`]
+        : [`Set ${known.join(" ")} VOR STATUS X`, `Set ${known.join(" ")} STANDBY Y`, `Set ${known.join(" ")} WORKSHOP Y`]
+    );
+  }
+  if (!howQ && fields.length && !known.length && !unknownMids.length && CHANGE.test(lower) && !IGNORE.test(lower) && !COUNT_AGAIN.test(lower) && !wantsCriteria) {
+    const what = text.replace(/^\s*(please|pls|can you|could you)\s+/i, "").trim();
+    const example = /^(set|mark|make|change|update|put)\s+/i.test(what) ? what.replace(/^(\S+)\s+/, "$1 21714 ") : `${what} on 21714`;
+    const choices = [];
+    if (prev?.lastList?.mids?.length) choices.push(`${what} on those ${prev.lastList.mids.length} vehicles`);
+    return reply(
+      `On which vehicle${choices.length ? "s" : ""}? Add the MID, e.g. "${example}"${choices.length ? `, or use the ${prev.lastList.mids.length} vehicles from the last list` : ""}.` +
+        (choices.length ? "" : "\nTo change many at once, use **Edit Blocked Vehicles** → tick the vehicles (mass block) or **Edit Maintenance Level**."),
+      choices.length ? [...choices, `Which vehicles have ${fields[0].name}?`] : undefined
+    );
+  }
+
   // ---- 1. a change: "set 21714 aircon N", "put 21717 on tasking XCA",
   //         "21714 tyres Y and MLC N", "set 21714 tyres N and clear VOR on 21718"
   const asks = /^\s*(why|what|how|is|does|which|when|who|show|list)\b/i.test(lower) && !CHANGE.test(lower);
@@ -438,7 +492,7 @@ export function runBuiltin({ question, tools, today, user, prev = null }) {
 
   // ---- 1b. a question about the last list: "which of those are on tasking", "how many of them are down"
   if (scoped && known.length) {
-    const st = /\b(unavailable|not available|down|u\/s|unserviceable)\b/i.test(lower)
+    const st = /\b(unavailable|not available|down|u\/s|unserviceable|rosak|kaput|spoil(?:t|ed)?|cmi|broken)\b/i.test(lower)
       ? "unavailable"
       : /\b(deployed|in use|out)\b/i.test(lower)
         ? "deployed"
@@ -468,10 +522,17 @@ export function runBuiltin({ question, tools, today, user, prev = null }) {
   // ---- 3. data questions
   const typeHit = matchType(text, h);
   // a commander or Excel worksheet named in the question ("which vehicles does 3SG Rizq have")
-  const who = (h._names?.() ?? [])
-    .filter((n) => n.length >= 3 && lower.includes(n.toLowerCase()))
-    .sort((a, b) => b.length - a.length)[0];
-  const status = /\b(unavailable|not available|not ava|down|unserviceable|u\/s|broken|can'?t (be )?(used|deploy))\b/i.test(lower)
+  const RANKS = /^(pte|lcp|cpl|cfc|3sg|2sg|1sg|ssg|msg|3wo|2wo|1wo|mwo|swo|cwo|me[1-8]|2lt|lta|cpt|maj|ltc|col|mr|ms|mdm)$/i;
+  const who =
+    (h._names?.() ?? []).filter((n) => n.length >= 3 && lower.includes(n.toLowerCase())).sort((a, b) => b.length - a.length)[0] ??
+    // just the name without the rank: "jungwoo's vehicles" -> "3SG Jungwoo" (only if it points at one person)
+    (() => {
+      const hits = (h._names?.() ?? []).filter((n) =>
+        n.split(/[\s&,]+/).some((w) => w.length >= 4 && !RANKS.test(w) && new RegExp(`(?<![a-z])${esc(w.toLowerCase())}(?![a-z])`).test(lower))
+      );
+      return hits.length === 1 ? hits[0] : undefined;
+    })();
+  const status = /\b(unavailable|not available|not ava|down|unserviceable|u\/s|broken|rosak|kaput|spoil(?:t|ed)?|cmi|out of action|can'?t (be )?(used|deploy)|cannot (be )?(used?|deploy))\b/i.test(lower)
     ? "unavailable"
     : /\b(deployed|in use|out on)\b/i.test(lower)
       ? "deployed"
@@ -484,6 +545,34 @@ export function runBuiltin({ question, tools, today, user, prev = null }) {
     // just naming a field or type: "overseas vehicles", "6 TON GS", "standby?"
     (fields.length > 0 && !CHANGE.test(lower)) ||
     (typeHitEarly(text, h) && text.split(/\s+/).length <= 6);
+
+  // open / vague questions: a health check with priorities
+  //   "how's the fleet", "what should I fix first", "any issues", "top problems", "sitrep", "why so many down"
+  const openAsk =
+    /\b(fix first|priorit|attention|focus|insights?|health ?check|sitrep|situation|what('?s| is) wrong|why (so many|are so many|is it so)|any (issues|problems)|top problems|problems|quick wins?|stale|not updated|report|brief(ing)?|what (should|do) i (do|fix|check|look at))\b/i.test(lower) ||
+    /\bhow('?s| is| are)\s+(\S+\s+){0,3}(fleet|things|vehicles|everything|it going|readiness|doing)\b/i.test(lower);
+  const explicitRank = /\b(commanders?|worksheets?|sheets?|types?)\b/i.test(lower) && /\b(most|least|rank|ranking|compare|comparison|breakdown|per|each)\b/i.test(lower);
+  // the full lists behind the health check
+  if (/\b(list|show|which|all)\b/i.test(lower) && /\bquick wins?\b/i.test(lower)) {
+    const r = h.fleet_insights({ type: typeHit ?? undefined, commander: who ?? undefined, full: true });
+    if (r.error) return reply(r.error);
+    if (!r.quickWins.found) return reply("No quick wins right now - no vehicle is unavailable for just one reason.");
+    return reply(
+      `**${r.quickWins.found}** vehicle(s) are ONE fix away from available:\n${r.quickWins.vehicles.map((x) => `- ${x}`).join("\n")}` +
+        (r.quickWins.found > r.quickWins.vehicles.length ? `\n...and ${r.quickWins.found - r.quickWins.vehicles.length} more.` : "") +
+        `\n\nTell me which to change (e.g. "set ${r.quickWins.vehicles[0].split(" ")[0]} ${/: (.+?) is /.exec(r.quickWins.vehicles[0])?.[1]?.toLowerCase() ?? "aircon"} Y") and I'll prepare it.`
+    );
+  }
+  if (/\b(not (been )?updated|stale|not checked|haven'?t (been )?(updated|checked))\b/i.test(lower) && !/\bhow (do|can|to)\b/i.test(lower)) {
+    const r = h.fleet_insights({ type: typeHit ?? undefined, commander: who ?? undefined, full: true });
+    if (r.error) return reply(r.error);
+    const n = r.notUpdated14Days;
+    if (!n.found) return reply("Every vehicle was updated in the last 14 days.");
+    return reply(`**${n.found}** vehicle(s) not updated for 14+ days (oldest first):\n${n.oldest.map((x) => `- ${x}`).join("\n")}${n.found > n.oldest.length ? `\n...and ${n.found - n.oldest.length} more.` : ""}\n\nOpen one on **Edit Maintenance Level**, check it and save - that counts as updated.`);
+  }
+  if (openAsk && !explicitRank && !/\bhow (do|can|to)\b/i.test(lower)) {
+    return reply(...insightsText(h.fleet_insights({ type: typeHit ?? undefined, commander: who ?? undefined }), typeHit, who));
+  }
 
   // rankings / comparisons: "which commander has the most unavailable", "compare types", "top problems"
   const groupWord = /\b(commanders?|worksheets?|sheets?|types?|reasons?|problems?|issues?)\b/i.exec(lower)?.[1];
@@ -542,16 +631,27 @@ export function runBuiltin({ question, tools, today, user, prev = null }) {
   const help = helpAnswer(text);
   if (help) return reply(help);
 
+  // not sure what was meant: offer the closest readings as choices instead of giving up
+  const guesses = [];
+  if (typeHit) guesses.push(`Which ${typeHit} are unavailable?`, `How many ${typeHit} are available?`);
+  if (who) guesses.push(`How is ${who}'s fleet?`, `Which of ${who}'s vehicles are unavailable?`);
+  if (fields.length) guesses.push(`Which vehicles have ${fields[0].name}?`, `What does ${fields[0].name} mean?`);
+  if (/\bkey/i.test(lower)) guesses.push("Which keys are outstanding?");
+  if (/\b(book|calendar|tomorrow|week)\b/i.test(lower)) guesses.push("What bookings are coming up?");
+  for (const g of ["How's the fleet?", "What should I fix first?", "Which vehicles are unavailable?", "How do I use this page?"]) guesses.push(g);
   return reply(
-    `Sorry, I didn't understand that. I'm the built-in assistant, so keep it simple - for example:\n` +
-      `- "How do I import Excel files?"\n- "How many vehicles are unavailable?"\n- "Which 6 TON GS are down?"\n` +
-      `- "Why is 21714 unavailable?"\n- "Set 21714 aircon N"\n- "Put 21717 on tasking XCA"\n- "Clear VOR on 21718"` +
-      (user.role === "admin" ? "" : "")
+    `I'm not sure what you meant${understood.text !== question.trim() ? ` by "${question.trim()}"` : ""}. Did you mean one of these? (Or say it another way - e.g. "why is 21714 unavailable" or "set 21714 aircon N".)`,
+    [...new Set(guesses)].slice(0, 4)
   );
 
-  function reply(textOut) {
+  // choices: 2-4 full instructions the user can tap (vague requests)
+  function reply(textOut, choices) {
     const notes = [...new Set([...NOTES, ...(tools.memo?.notes ?? [])])];
-    return { reply: (notes.length ? `(I ${notes.join("; ")}.)\n\n` : "") + textOut, actions: tools.actions };
+    return {
+      reply: (notes.length ? `(I ${notes.join("; ")}.)\n\n` : "") + textOut,
+      actions: tools.actions,
+      ...(choices?.length >= 2 ? { choices: choices.slice(0, 4) } : {}),
+    };
   }
 }
 
@@ -736,4 +836,46 @@ function vehicleText(v) {
   if (v.remarks) lines.push(`Remarks: ${v.remarks}`);
   if (v.upcomingBookings.length) lines.push(`Bookings: ${v.upcomingBookings.map((b) => `${b.title} ${b.start}${b.end !== b.start ? `-${b.end}` : ""}`).join("; ")}`);
   return lines.join("\n");
+}
+
+// ---------------------------------------------------------------- the health check ("how's the fleet", "what should I fix first")
+
+function insightsText(r, type, who) {
+  if (r.error) return [r.error];
+  const scope = who ? `${who}'s ${type ? `${type} ` : ""}fleet` : type || "the fleet";
+  const lines = [
+    `**${r.readinessPercent}%** of ${scope} is ready today: **${r.available}** available, **${r.deployed}** deployed, **${r.unavailable}** unavailable (of ${r.vehicles}).`,
+  ];
+  const next = [];
+  if (r.quickWins.found) {
+    lines.push(`\n**Quick wins** - ${r.quickWins.found} vehicle(s) are ONE fix away from available:`);
+    lines.push(...r.quickWins.vehicles.slice(0, 6).map((x) => `- ${x}`));
+    if (r.quickWins.found > 6) lines.push(`- ...and ${r.quickWins.found - 6} more.`);
+    next.push("Fix the quick wins first");
+  }
+  if (r.biggestBlockers.length) {
+    const b = r.biggestBlockers[0];
+    lines.push(
+      `\n**Biggest blocker:** ${b.reason} on **${b.vehicles}** vehicle(s) (e.g. ${b.examples.split(" ").slice(0, 4).join(", ")}).` +
+        (r.biggestBlockers.length > 1 ? ` Then ${r.biggestBlockers.slice(1, 3).map((x) => `${x.reason} (${x.vehicles})`).join(", ")}.` : "") +
+        ` The top 3 reasons cover **${r.top3BlockersCoverPercent}%** of the unavailable vehicles.`
+    );
+  }
+  if (r.weakestCommanders?.length > 1) lines.push(`**Lowest readiness (commander):** ${r.weakestCommanders.map((x) => `${x.name} ${x.readinessPercent}%`).join(", ")}.`);
+  if (r.weakestTypes?.length > 1 && !type) lines.push(`**Lowest readiness (type):** ${r.weakestTypes.map((x) => `${x.name} ${x.readinessPercent}%`).join(", ")}.`);
+  const house = [];
+  if (r.notUpdated14Days.found) house.push(`**${r.notUpdated14Days.found}** not updated for 14+ days (oldest: ${r.notUpdated14Days.oldest.slice(0, 3).join(", ")})`);
+  if (r.blankItems.vehicles) house.push(`**${r.blankItems.items}** blank Y/N item(s) on ${r.blankItems.vehicles} vehicle(s)`);
+  if (r.ict.endedCount) house.push(`**${r.ict.endedCount}** ICT already ended but still set (${r.ict.endedButStillSet.slice(0, 4).join(", ")}) - clear them`);
+  if (r.ict.endingIn3Days.length) house.push(`ICT ending in 3 days: ${r.ict.endingIn3Days.slice(0, 3).join(", ")}`);
+  if (r.outstandingKeys?.found) house.push(`**${r.outstandingKeys.found}** key(s) outstanding on Key Press`);
+  if (r.bookingsNext7Days.found) house.push(`${r.bookingsNext7Days.found} booking(s) start in the next 7 days (next: ${r.bookingsNext7Days.next[0]})`);
+  if (house.length) lines.push(`\n**Also needs attention:**`, ...house.map((x) => `- ${x}`));
+  if (!r.unavailable && !house.length) lines.push("\nNothing needs attention - nice work.");
+  const choices = [];
+  if (r.quickWins.found) choices.push("List all the quick wins");
+  if (r.biggestBlockers.length) choices.push(`Which vehicles have ${r.biggestBlockers[0].reason.replace(/ \(N\)$/, "")}?`);
+  if (r.notUpdated14Days.found) choices.push("Which vehicles were not updated for 14 days?");
+  if (r.weakestCommanders?.length > 1) choices.push("Compare commanders");
+  return [lines.join("\n"), choices];
 }

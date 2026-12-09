@@ -171,4 +171,12 @@ One import does everything the Excel macros used to do - no need to import into 
 - Things to type: "how many vehicles are unavailable?", "which 6 TON GS are down?", "why is 21714 unavailable?",
   "set 21714 aircon N", "put 21717 on tasking XCA", "clear VOR on 21718", "book 21714 for tasking XCA tomorrow",
   "book 21714 servicing 12/11 to 14/11".
+- Loose wording is fine: short forms and Singlish ("hw many veh got prob ah", "5t", "cdr", "tmr", "rosak", "anot")
+  and spelling mistakes in types, names and fields ("vamtacc", "jungwo", "aircond") are understood.
+- Open questions get a health check with priorities: "how's the fleet?", "what should I fix first?", "any issues?",
+  "how is Jungwoo's fleet?" -> readiness, quick wins (vehicles ONE fix away from available), the biggest blocker,
+  lowest readiness by commander / type, not updated for 14+ days, blank items, ended ICT still set, outstanding keys,
+  bookings in the next 7 days. Follow up with "list all the quick wins" or "which were not updated for 14 days?".
+- Vague requests get a question back with buttons to tap instead of a guess: "fix 38372" / "unblock 21714" (one
+  button per thing stopping it), "block 22030" (which field?), "set aircon N" (on which vehicle?).
 `;

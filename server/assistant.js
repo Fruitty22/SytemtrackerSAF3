@@ -12,6 +12,17 @@
 //   APP_TIMEZONE        optional, default Asia/Singapore ("today" for bookings)
 import { HELP_GUIDE } from "./assistant-guide.js";
 import { runBuiltin, guideSection, guideTitles, findFields } from "./assistant-builtin.js";
+import { understand } from "./assistant-understand.js";
+
+// "...which one? [choices: Block 21714 | Block all 7]" -> { reply: "...which one?", choices: [...] }
+// (the app shows the choices as buttons; tapping one sends it as the next message)
+export function splitChoices(out) {
+  if (!out?.reply) return out;
+  const m = /\n?\s*\[choices?:\s*([^\]]{3,400})\]\s*$/i.exec(out.reply);
+  if (!m) return out;
+  const choices = m[1].split("|").map((c) => c.trim().replace(/^["']|["']$/g, "")).filter(Boolean).slice(0, 4);
+  return { ...out, reply: out.reply.slice(0, m.index).trim(), ...(choices.length >= 2 ? { choices } : {}) };
+}
 import { closest } from "./assistant-fuzzy.js";
 import {
   BLOCK_FIELDS,
@@ -88,6 +99,22 @@ const TOOLS = [
         reason: { type: "string", description: "Filter: reason field, e.g. VOR (optional)" },
       },
       required: ["group_by"],
+    },
+  },
+  {
+    name: "fleet_insights",
+    description:
+      "A health check with priorities, for open or vague questions ('how's the fleet', 'what should I fix first', 'any issues', " +
+      "'why so many down', 'sitrep', 'what needs attention'). Returns readiness, quick wins (vehicles ONE fix away from available), " +
+      "the biggest blockers, weakest commanders / types, vehicles not updated for 14+ days, blank items, ICT ending soon or already " +
+      "ended, bookings in the next 7 days and outstanding keys.",
+    input_schema: {
+      type: "object",
+      properties: {
+        type: { type: "string", description: "Only this vehicle type (optional)" },
+        commander: { type: "string", description: "Only this commander's vehicles (optional)" },
+        full: { type: "boolean", description: "true = return up to 40 quick wins / not-updated vehicles (when the user asks for the whole list)" },
+      },
     },
   },
   {
@@ -273,7 +300,11 @@ const systemText = ({ user, today, page, nodeName, prev, withGuide = true, names
     ? "For changes or bookings call the propose_* tools; the user must press Confirm on each card, so say it is ready to confirm, never saved. " +
       "You cannot delete vehicles or change accounts. "
     : "") +
-  "Ask one short question if unclear. " +
+  "VAGUE REQUESTS: first try to resolve them from the current page, the last list ('those') and the data (e.g. 'block them' after a list = " +
+  "those MIDs; 'the 5 tonners' = every 5 TON type; 'fix the blanks' = vehicles with blank items). If it is still unclear, or the change would " +
+  "touch many vehicles, do NOT guess: ask ONE short question and end your reply with the options on the last line exactly like " +
+  "[choices: option one | option two | option three] (2-4 short options the user can tap; each option is a full instruction). " +
+  "Never invent a value for a change (which field? which value?) - ask with choices instead. " +
   (!names || names.includes("propose_disregard")
     ? "DISREGARDS are per VEHICLE TYPE and apply to every vehicle of that type (e.g. 'ignore P-PLATE for all MB G300', 'don't count aircon for 6 tonners', 'count canopy again for luv'): use propose_disregard, never propose_vehicle_change. " +
       "CRITERIA (Admin only) decide whether a column counts at all for the whole fleet: use propose_criteria. If a type name doesn't match, show the types and ask. "
@@ -281,10 +312,19 @@ const systemText = ({ user, today, page, nodeName, prev, withGuide = true, names
   (!names || names.includes("analyse_fleet")
     ? "For comparisons, rankings, 'which commander/type has most', breakdowns or 'analyse' call analyse_fleet (one call), not many searches. "
     : "") +
+  (!names || names.includes("fleet_insights")
+    ? "For open questions ('how's the fleet', 'what should I fix first', 'any issues', 'why so many down') call fleet_insights and THINK like a " +
+      "fleet commander's assistant: lead with the one thing that would raise readiness most (quick wins = one fix away from available), " +
+      "then the biggest blocker and what share of the problem it is, then housekeeping (not updated 14+ days, blank items, ended ICT still set, " +
+      "outstanding keys). Be specific (MIDs, numbers) and end with 1-2 concrete next steps the user can take in ARGUS (page or a change you can prepare). " +
+      "Skip sections that are zero. "
+    : "") +
   (!names || names.includes("key_press")
     ? "KEY PRESS (KHATIB only): every vehicle's key sits in a box (KHATIB CAMP_28-31) and slot. Use key_press for where a key is / which keys are out / outstanding; propose_key_move to key in / out (the user confirms). DETAIL = an available vehicle's key taken out by hand. "
     : "") +
-  "Understand loose wording: 6 tonner = 6 TON, luv = AGILIS AUTO (LUV), u/s / down / not ava = unavailable, svc = serviceable/available. " +
+  "Understand loose wording and Singlish: 6 tonner / 6t = 6 TON, luv = AGILIS AUTO (LUV), u/s / down / not ava / rosak / spoil / cmi = unavailable, " +
+  "svc = serviceable/available, cdr = commander, tmr = tomorrow, 'got' = have, 'anot' = or not; ignore lah/leh/lor/ah. Spelling mistakes in " +
+  "types, names and fields are normal - match the closest real one (the user's message may end with [ARGUS read this as: ...] - use that). " +
   "Answer style: first line = the direct answer with the key number; then up to 8 short bullets (most important first); if there is more, say how many more and offer to list them. " +
   "Use **bold** for numbers/MIDs and '- ' bullets, no tables. " +
   (withGuide ? `Guide sections: ${guideTitles().join("; ")}. ` : "") +
@@ -321,6 +361,7 @@ export function contextText(prev) {
 const TOOL_GROUPS = [
   { tools: ["help_guide"], re: /\b(how (do|can|to|does|is|should)|where|what (is|are|does)|explain|page|button|guide|help|can i|steps?|meaning|mean)\b/i },
   { tools: ["analyse_fleet"], re: /\b(compar|most|least|rank|top|worst|best|breakdown|per|each|analy|by (type|commander|reason|worksheet)|which (commander|type|worksheet)s?|trend|summary|overview|readiness)/i },
+  { tools: ["fleet_insights"], re: /\b(fix|first|priorit|attention|focus|insight|health|sitrep|situation|issues?|problems?|wrong|why so|how('?s| is| are) (the |my |our )?(fleet|things|vehicles|it)|any(thing)? (to do|i should)|should i|improve|quick win|stale|not updated|overview|summary|report|brief)/i },
   { tools: ["list_bookings", "propose_booking"], re: /\b(book|booking|calendar|schedul|reserve|tomorrow|tmr|next (week|month)|from .* to |until|mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}[/-]\d{1,2})/i },
   { tools: ["propose_vehicle_change", "propose_new_vehicle", "get_rules"], re: /\b(set|mark|change|update|put|make|clear|remove|unblock|release|reset|assign|send|move|add|new vehicle|create|fix|to [yn]\b|is now|[yn]$)/i },
   { tools: ["key_press", "propose_key_move"], re: /\b(keys?|key ?press|keypress|ekms|slots?|key(ed)? (in|out)|detail)\b/i },
@@ -335,7 +376,7 @@ export function pickToolNames(question, prev, allNames) {
     for (const x of [...prev.lastAction.items, ...(prev.lastAction.undo ?? [])]) want.add(x.tool);
   }
   // nothing specific asked: also allow analysis and the guide
-  if (want.size === CORE_TOOLS.length) ["analyse_fleet", "help_guide"].forEach((t) => want.add(t));
+  if (want.size === CORE_TOOLS.length) ["analyse_fleet", "fleet_insights", "help_guide"].forEach((t) => want.add(t));
   return allNames.filter((n) => want.has(n));
 }
 
@@ -581,8 +622,12 @@ export function assistantRoutes(ctx) {
     }
     try {
       const tools = makeTools({ user, today, prev });
+      // messy wording: tell the model how ARGUS read it ("hw many veh got prob ah" -> "how many vehicles have problems")
+      const read = understand(question, { types: tools.handlers._types(), names: tools.handlers._names() });
+      const plain = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (plain(read.text) !== plain(question)) history[history.length - 1].content += `\n[ARGUS read this as: "${read.text}"]`;
       const run = provider.kind === "anthropic" ? runModel : runOpenAI;
-      return { ...(await run({ provider, key: provider.key, user, today, history, tools, page, prev })), context: tools.context(), mode: provider.label };
+      return splitChoices({ ...(await run({ provider, key: provider.key, user, today, history, tools, page, prev })), context: tools.context(), mode: provider.label });
     } catch (err) {
       // free quota used up / service down: the built-in assistant still answers
       console.error("[assistant] falling back to built-in:", err.message);
@@ -1070,6 +1115,99 @@ export function assistantRoutes(ctx) {
         return { date: today, groupedBy: by, vehiclesCounted: rows.length, groups: out.slice(0, 40) };
       },
 
+      // A health check with priorities: what a fleet commander should look at first.
+      fleet_insights({ type, commander, full } = {}) {
+        const many = full ? 40 : 10;
+        const bad = unknownFilter({ type, commander });
+        if (bad) return bad;
+        if (isNodeWord(type)) type = undefined;
+        if (isNodeWord(commander)) commander = undefined;
+        const list = visible.filter((v) => (!type || typeMatches(v, type)) && (!commander || ofCommander(v, commander)));
+        const rows = list.map((v) => ({ v, d: statusOf(v) }));
+        const count = (st) => rows.filter((r) => r.d.status === st).length;
+        const label = (x) => (x.kind === "maintenance" ? `${x.field} is ${x.value || "N"}` : `${x.field} = ${x.value}`);
+        const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+        const plus = (n) => new Date(Date.parse(today) + n * 86_400_000).toISOString().slice(0, 10);
+        const unavailable = rows.filter((r) => r.d.status === "unavailable");
+
+        // ONE thing stops these vehicles - fix it and they are available (Y/N items first: quickest)
+        const quick = unavailable
+          .filter((r) => r.d.reasons.length === 1 && !r.d.reasons[0].scheduled)
+          .sort((a, b) => (a.d.reasons[0].kind === "maintenance" ? 0 : 1) - (b.d.reasons[0].kind === "maintenance" ? 0 : 1));
+        // what keeps the most vehicles unavailable
+        const blockers = {};
+        for (const r of unavailable) {
+          for (const x of r.d.reasons) {
+            const k = x.kind === "maintenance" ? `${x.field} (N)` : x.field;
+            (blockers[k] ??= []).push(r.v.mid);
+          }
+        }
+        const top = Object.entries(blockers).sort((a, b) => b[1].length - a[1].length);
+        const covered = new Set(top.slice(0, 3).flatMap(([, m]) => m));
+        // weakest groups (3+ vehicles), lowest readiness first
+        const weakest = (keyOf) => {
+          const g = new Map();
+          for (const r of rows) {
+            const k = keyOf(r.v);
+            const x = g.get(k) ?? { total: 0, available: 0 };
+            x.total += 1;
+            if (r.d.status === "available") x.available += 1;
+            g.set(k, x);
+          }
+          return [...g]
+            .filter(([, x]) => x.total >= 3)
+            .map(([name, x]) => ({ name, readinessPercent: Math.round((x.available / x.total) * 100), vehicles: x.total }))
+            .sort((a, b) => a.readinessPercent - b.readinessPercent)
+            .slice(0, 3);
+        };
+        // not checked for a while
+        const stale = rows
+          .map((r) => ({ mid: r.v.mid, daysAgo: r.v.updatedAt ? days(String(r.v.updatedAt).slice(0, 10), today) : null }))
+          .filter((x) => x.daysAgo === null || x.daysAgo >= 14)
+          .sort((a, b) => (b.daysAgo ?? 9999) - (a.daysAgo ?? 9999));
+        // counted Y/N items still blank
+        const blanks = rows
+          .map((r) => ({ mid: r.v.mid, blank: r.d.itemRows.filter((i) => i.counted && !String(i.value ?? "").trim()).length }))
+          .filter((x) => x.blank > 0)
+          .sort((a, b) => b.blank - a.blank);
+        // ICT dates (the only dated blocked field)
+        const ict = rows.filter((r) => r.v.blocks?.ICT?.value);
+        const ictEnding = ict
+          .filter((r) => r.v.blocks.ICT.until && r.v.blocks.ICT.until >= today && r.v.blocks.ICT.until <= plus(3))
+          .map((r) => `${r.v.mid} (until ${r.v.blocks.ICT.until})`);
+        const ictEnded = ict.filter((r) => r.v.blocks.ICT.until && r.v.blocks.ICT.until < today).map((r) => r.v.mid);
+        // bookings starting in the next 7 days
+        const ids = new Set(list.map((v) => v.id));
+        const soon = (D.events ?? [])
+          .filter((e) => e.start > today && e.start <= plus(7) && (e.vehicleIds ?? []).some((id) => ids.has(id)))
+          .sort((a, b) => a.start.localeCompare(b.start));
+        const keys = keyPressOn() ? keyRowsNow().filter((r) => r.outstanding && (!type && !commander ? true : list.some((v) => v.mid === r.mid))) : null;
+
+        const total = rows.length;
+        return {
+          date: today,
+          vehicles: total,
+          readinessPercent: total ? Math.round((count("available") / total) * 100) : 0,
+          available: count("available"),
+          deployed: count("deployed"),
+          unavailable: unavailable.length,
+          quickWins: {
+            found: quick.length,
+            note: "each is unavailable for ONE reason only - fix it and it becomes available",
+            vehicles: quick.slice(0, many).map((r) => `${r.v.mid} ${r.v.type}: ${label(r.d.reasons[0])} (${ownerName(r.v)})`),
+          },
+          biggestBlockers: top.slice(0, 5).map(([k, m]) => ({ reason: k, vehicles: m.length, examples: m.slice(0, 6).join(" ") })),
+          top3BlockersCoverPercent: unavailable.length ? Math.round((covered.size / unavailable.length) * 100) : 0,
+          weakestCommanders: user.role === "admin" ? weakest((v) => ownerName(v)) : undefined,
+          weakestTypes: weakest((v) => v.type),
+          notUpdated14Days: { found: stale.length, oldest: stale.slice(0, full ? 40 : 8).map((x) => `${x.mid} (${x.daysAgo === null ? "never" : `${x.daysAgo} days`})`) },
+          blankItems: { vehicles: blanks.length, items: blanks.reduce((n, x) => n + x.blank, 0), most: blanks.slice(0, 6).map((x) => `${x.mid} (${x.blank})`) },
+          ict: { endingIn3Days: ictEnding.slice(0, 10), endedButStillSet: ictEnded.slice(0, 15), endedCount: ictEnded.length },
+          bookingsNext7Days: { found: soon.length, next: soon.slice(0, 6).map((e) => `${e.start} ${e.title} (${e.kind}, ${(e.vehicleIds ?? []).length} veh)`) },
+          outstandingKeys: keys ? { found: keys.length, mids: keys.slice(0, 10).map((r) => r.mid) } : undefined,
+        };
+      },
+
       get_vehicle({ mid }) {
         const v = byMid(mid);
         if (!v) return { error: `No vehicle with MID ${mid} that this user can see.` };
@@ -1354,6 +1492,11 @@ export function assistantRoutes(ctx) {
       },
       analyse_fleet(a) {
         memo.filters = pick(a);
+      },
+      fleet_insights(a, r) {
+        memo.filters = pick(a);
+        const mids = (r.quickWins?.vehicles ?? []).map((x) => String(x).split(" ")[0]);
+        if (mids.length) memo.lastList = { mids, found: r.quickWins.found, filters: { ...(pick(a) ?? {}), list: "quick wins" } };
       },
     };
     for (const [name, fn] of Object.entries(lookups)) {

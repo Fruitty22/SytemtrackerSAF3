@@ -225,6 +225,8 @@ const Assistant = () => {
           content: data.reply,
           context: data.context ?? null,
           actions: (data.actions ?? []).map((a) => ({ ...a, state: "pending" })),
+          // vague question: the readings the assistant offers, as buttons
+          choices: Array.isArray(data.choices) ? data.choices.slice(0, 4) : undefined,
         },
       ]);
     } catch (err) {
@@ -353,6 +355,23 @@ const Assistant = () => {
                 <Button size="small" variant="outlined" color="secondary" sx={{ mt: 1 }} onClick={() => confirmAll(i)}>
                   Confirm all {m.actions.filter((a) => a.state === "pending").length}
                 </Button>
+              )}
+              {/* tap to answer (only on the latest reply) */}
+              {m.choices?.length > 0 && i === items.length - 1 && (
+                <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.75, mt: 1 }}>
+                  {m.choices.map((c) => (
+                    <Chip
+                      key={c}
+                      label={c}
+                      size="small"
+                      color="secondary"
+                      variant="outlined"
+                      disabled={busy}
+                      onClick={() => send(c)}
+                      sx={{ height: "auto", maxWidth: "100%", "& .MuiChip-label": { whiteSpace: "normal", py: 0.5 } }}
+                    />
+                  ))}
+                </Box>
               )}
             </Box>
           )
