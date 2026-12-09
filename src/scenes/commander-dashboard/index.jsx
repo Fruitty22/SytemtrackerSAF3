@@ -12,6 +12,8 @@ import {
   TextField,
   Typography,
   useTheme,
+  Tab,
+  Tabs,
 } from "@mui/material";
 import Header from "../../components/Header";
 import Focus from "./Focus";
@@ -155,6 +157,14 @@ const CommanderDashboard = ({ fleetWide = false }) => {
   const canPick = fleetWide && isAdmin;
   const [picked, setPicked] = useState(ALL);
   const view = canPick ? picked : user.id;
+  // one screen per tab instead of one very long page (remembered on this device)
+  const [tab, setTabState] = useState(() => {
+    try { return localStorage.getItem("argus.dashTab") || "overview"; } catch { return "overview"; }
+  });
+  const setTab = (t) => {
+    setTabState(t);
+    try { localStorage.setItem("argus.dashTab", t); } catch { /* ignore */ }
+  };
 
   const mine = useMemo(
     () => (view === ALL ? vehicles : vehicles.filter((v) => managedBy(v, view))).slice().sort(byMid),
@@ -239,27 +249,43 @@ const CommanderDashboard = ({ fleetWide = false }) => {
       )}
 
       {/* SUMMARY */}
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: "16px", mb: "20px" }}>
-        <StatBox label="Vehicles" value={stats.total} tone="total" />
-        <StatBox
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: { xs: "8px", sm: "16px" }, mb: { xs: "12px", sm: "16px" } }}>
+        <StatBox dense label="Vehicles" value={stats.total} tone="total" />
+        <StatBox dense
           label={DEPLOY_LABELS.yes}
           value={stats.ava}
           hint={stats.total ? `${stats.readiness}% ready` : undefined}
           tone="available"
         />
-        <StatBox
+        <StatBox dense
           label={DEPLOY_LABELS.deployed}
           value={stats.deployed}
-          hint="tasking, self drive, TLOAN, overseas"
-          tone="deployed"
+                    tone="deployed"
         />
-        <StatBox label="On tasking" value={stats.tasking} tone="tasking" />
-        <StatBox label={DEPLOY_LABELS.no} value={stats.unavailable} tone="unavailable" />
-        <StatBox label="Blocked" value={stats.blocked} tone="blocked" />
-        <StatBox label="Need maintenance (item N)" value={stats.issues} tone="maintenance" />
+        <StatBox dense label="On tasking" value={stats.tasking} tone="tasking" />
+        <StatBox dense label={DEPLOY_LABELS.no} value={stats.unavailable} tone="unavailable" />
+        <StatBox dense label="Blocked" value={stats.blocked} tone="blocked" />
+        <StatBox dense label="Need maint. (N)" value={stats.issues} tone="maintenance" />
       </Box>
 
-      {mine.length > 0 && <Focus list={mine} deployOf={deployOf} user={user} isMine={view === user.id} />}
+      {mine.length > 0 && (
+        <Tabs
+          value={tab}
+          onChange={(e, v) => setTab(v)}
+          textColor="secondary"
+          indicatorColor="secondary"
+          variant="scrollable"
+          scrollButtons="auto"
+          sx={{ mb: 2, borderBottom: 1, borderColor: "divider" }}
+        >
+          <Tab value="overview" label="Overview" />
+          <Tab value="tasking" label={`On tasking (${stats.tasking})`} />
+          <Tab value="types" label={byCommander.length ? "By commander / type" : "By vehicle type"} />
+          <Tab value="notava" label={`Not available (${notAva.length})`} />
+        </Tabs>
+      )}
+
+      {mine.length > 0 && tab === "overview" && <Focus list={mine} deployOf={deployOf} user={user} isMine={view === user.id} />}
 
       {!loading && mine.length === 0 ? (
         <Alert severity="info">
@@ -268,20 +294,25 @@ const CommanderDashboard = ({ fleetWide = false }) => {
         </Alert>
       ) : (
         <Box sx={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          {byCommander.length > 0 && (
+          {tab === "types" && byCommander.length > 0 && (
             <Panel title="By fleet commander" count={byCommander.length}>
               <SummaryTable rows={byCommander} firstColumn="Fleet commander" />
             </Panel>
           )}
 
+          {tab === "tasking" && (
           <Panel title="On tasking" count={stats.tasking}>
             <TaskingGroups vehicles={mine} showOwner={showOwner} />
           </Panel>
+          )}
 
+          {tab === "types" && (
           <Panel title="By vehicle type" count={byType.length}>
             <SummaryTable rows={byType} firstColumn="Vehicle type" />
           </Panel>
+          )}
 
+          {tab === "notava" && (
           <Box
             sx={{
               display: "grid",
@@ -392,6 +423,7 @@ const CommanderDashboard = ({ fleetWide = false }) => {
               )}
             </Panel>
           </Box>
+          )}
         </Box>
       )}
     </Box>

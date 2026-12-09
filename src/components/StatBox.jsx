@@ -25,7 +25,8 @@ const pulse = (c) => keyframes`
 // used in the summary rows. tone = one of TONES (or pass color for anything else).
 // active = the box matches the filter in use: it lights up and glows in its colour.
 // onClick = the box works as a filter button (click to show only those vehicles).
-const StatBox = ({ label, value, tone = "total", color, hint, active = false, onClick }) => {
+// dense = three to a row and smaller on a phone, so the list below shows on the first screen
+const StatBox = ({ label, value, tone = "total", color, hint, active = false, onClick, dense = false }) => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   const t = TONES[tone] ?? TONES.total;
@@ -38,9 +39,9 @@ const StatBox = ({ label, value, tone = "total", color, hint, active = false, on
     <Box
       sx={{
         // two per row on a phone, one row on a wide screen
-        flex: { xs: "1 1 calc(50% - 8px)", sm: "1 1 150px" },
+        flex: { xs: dense ? "1 1 calc(33.3% - 6px)" : "1 1 calc(50% - 8px)", sm: dense ? "1 1 110px" : "1 1 150px" },
         minWidth: 0,
-        p: { xs: "10px 12px", sm: "14px 18px" },
+        p: { xs: dense ? "6px 8px" : "10px 12px", sm: "14px 18px" },
         ...PANEL,
         ...(colorLabels
           ? { backgroundImage: `linear-gradient(135deg, ${alpha(main, 0.16)} 0%, ${alpha(main, 0.04)} 55%, transparent 100%)` }
@@ -82,23 +83,23 @@ const StatBox = ({ label, value, tone = "total", color, hint, active = false, on
           }
         : {})}
     >
-      <Typography variant="h3" sx={{ fontWeight: "bold", color: colors.grey[100], lineHeight: 1.2 }}>
+      <Typography variant="h3" sx={{ fontWeight: "bold", color: colors.grey[100], lineHeight: 1.2, ...(dense ? { fontSize: { xs: 18, sm: undefined } } : {}) }}>
         {value}
       </Typography>
       {!colorLabels ? (
-        <Typography sx={{ color: colors.grey[300], fontSize: { xs: 13, sm: 14 }, overflowWrap: "anywhere" }}>{label}</Typography>
+        <Typography sx={{ color: colors.grey[300], fontSize: { xs: dense ? 11 : 13, sm: 14 }, overflowWrap: "anywhere", lineHeight: dense ? 1.2 : undefined }}>{label}</Typography>
       ) : (
       <Chip
         size="small"
         label={label}
         variant={filled ? "filled" : "outlined"}
         sx={{
-          mt: 0.75,
+          mt: dense ? { xs: 0.25, sm: 0.75 } : 0.75,
           maxWidth: "100%",
           height: "auto",
           minHeight: 22,
           fontWeight: 600,
-          fontSize: { xs: 11, sm: 12 },
+          fontSize: { xs: dense ? 10 : 11, sm: 12 },
           letterSpacing: 0.2,
           "& .MuiChip-label": { whiteSpace: "normal", py: "2px" },
           ...(filled
