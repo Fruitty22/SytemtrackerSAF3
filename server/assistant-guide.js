@@ -37,6 +37,11 @@ export const HELP_GUIDE = `
   ignores P-PLATE and CANOPY. A blocked field can also be ignored for ONE vehicle (switch on Edit Blocked Vehicles).
 
 ## Pages (sidebar)
+The sidebar is in 4 groups (click a group name to fold/unfold it; the group you're in stays open):
+- Fleet: Manage Vehicles, Serviceable Vehicle, Tasking
+- Update Status: Edit Maintenance Level, Edit Blocked Vehicles, Key Press (KHATIB)
+- Dashboards: Fleet Commander Dashboard, NC Dashboard (Admin)
+- Settings: Manage Disregards, Manage Criteria (Admin), Accounts (Admin) - folded by default
 ### Manage Vehicles (everyone)
 - Summary boxes (AVAILABLE, DEPLOYED, UNAVAILABLE, blocked, items N) and the full vehicle table.
 - Filters: MID, type, status, Reason (e.g. "AIRCON (N)", "TASKING: DETAIL"), commander.

@@ -20,6 +20,8 @@ import { nodeStore } from "./api/client";
 const EVERYONE = ["admin", "commander"];
 const ADMIN = ["admin"];
 
+// Grouped by what you do: look at the fleet, update it, see the big picture,
+// set the rules. Each group folds open/closed in the sidebar.
 export const navSections = [
   {
     title: "Fleet",
@@ -31,11 +33,6 @@ export const navSections = [
         icon: DirectionsCarOutlinedIcon,
         roles: EVERYONE,
       },
-    ],
-  },
-  {
-    title: "Pages",
-    items: [
       {
         key: "serviceable-vehicle",
         title: "Serviceable Vehicle",
@@ -50,6 +47,11 @@ export const navSections = [
         icon: AssignmentOutlinedIcon,
         roles: EVERYONE, // who is out on what, and why the rest are not available
       },
+    ],
+  },
+  {
+    title: "Update Status",
+    items: [
       {
         key: "edit-maintenance",
         title: "Edit Maintenance Level",
@@ -73,6 +75,11 @@ export const navSections = [
         nodes: ["ktn"], // the KTN EKMS key presses - KHATIB only
         feature: "keyPress", // beta: can be switched off by the Super Admin
       },
+    ],
+  },
+  {
+    title: "Dashboards",
+    items: [
       {
         key: "commander-dashboard",
         title: "Fleet Commander Dashboard",
@@ -80,6 +87,18 @@ export const navSections = [
         icon: InsightsOutlinedIcon,
         roles: EVERYONE, // everyone sees their OWN fleet here (NC Dashboard = whole fleet, admin)
       },
+      {
+        key: "nc-dashboard",
+        title: "NC Dashboard",
+        to: "/nc-dashboard",
+        icon: SpaceDashboardOutlinedIcon,
+        roles: ADMIN,
+      },
+    ],
+  },
+  {
+    title: "Settings",
+    items: [
       {
         key: "manage-disregards",
         title: "Manage Disregards",
@@ -94,23 +113,11 @@ export const navSections = [
         icon: FactCheckOutlinedIcon,
         roles: ADMIN, // which columns count (the workbook's CriteriaConfig)
       },
-    ],
-  },
-  {
-    title: "Fleet Administration",
-    items: [
       {
         key: "accounts",
         title: "Accounts",
         to: "/accounts",
         icon: PeopleOutlinedIcon,
-        roles: ADMIN,
-      },
-      {
-        key: "nc-dashboard",
-        title: "NC Dashboard",
-        to: "/nc-dashboard",
-        icon: SpaceDashboardOutlinedIcon,
         roles: ADMIN,
       },
     ],
