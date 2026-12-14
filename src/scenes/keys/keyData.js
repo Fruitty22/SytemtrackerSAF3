@@ -3,7 +3,9 @@ import { keyCategory } from "../../../shared/keys.js";
 // mid -> { press, pressId, slot, type, keys, fuelTag }
 export function slotIndex(presses) {
   const map = new Map();
-  for (const p of presses ?? []) for (const s of p.slots) map.set(s.mid, { ...s, press: p.name, pressId: p.id });
+  for (const p of presses ?? [])
+    for (const s of p.slots)
+      map.set(s.mid, { ...s, press: p.name, pressId: p.id });
   return map;
 }
 
@@ -13,23 +15,45 @@ export function applyPatch(vehicle, patch) {
   if (patch?.blocks) {
     next.blocks = { ...(vehicle.blocks ?? {}) };
     for (const [field, entry] of Object.entries(patch.blocks)) {
-      const value = entry === null ? "" : typeof entry === "string" ? entry : String(entry?.value ?? "");
-      if (value.trim()) next.blocks[field] = { ...(next.blocks[field] ?? {}), value: value.trim() };
+      const value =
+        entry === null
+          ? ""
+          : typeof entry === "string"
+            ? entry
+            : String(entry?.value ?? "");
+      if (value.trim())
+        next.blocks[field] = {
+          ...(next.blocks[field] ?? {}),
+          value: value.trim(),
+        };
       else delete next.blocks[field];
     }
   }
-  if (Array.isArray(patch?.ignoredBlocks)) next.ignoredBlocks = patch.ignoredBlocks;
+  if (Array.isArray(patch?.ignoredBlocks))
+    next.ignoredBlocks = patch.ignoredBlocks;
   return next;
 }
 
 // Where ARGUS says the key should be, vs where the key press says it is.
 // rows: one per key-press vehicle that's in the fleet
-export function keyRows({ presses, state, vehicles, deployOf, events = [], today = "" }) {
+export function keyRows({
+  presses,
+  state,
+  vehicles,
+  deployOf,
+  events = [],
+  today = "",
+}) {
   // vehicles with a booking (indent) that's on now or coming up: their key may
   // already be out for it
   const booked = new Set();
   for (const e of events) {
-    if ((e.kind === "tasking" || e.kind === "servicing" || e.kind === "maintenance") && (e.end || e.start) >= today) {
+    if (
+      (e.kind === "tasking" ||
+        e.kind === "servicing" ||
+        e.kind === "maintenance") &&
+      (e.end || e.start) >= today
+    ) {
       for (const id of e.vehicleIds ?? []) booked.add(id);
     }
   }
@@ -38,7 +62,9 @@ export function keyRows({ presses, state, vehicles, deployOf, events = [], today
   for (const p of presses ?? []) {
     for (const s of p.slots) {
       const v = byMid.get(s.mid);
-      const want = v ? keyCategory(deployOf(v)) : { category: null, reason: "" };
+      const want = v
+        ? keyCategory(deployOf(v))
+        : { category: null, reason: "" };
       const rec = state?.[s.mid] ?? { state: "in" };
       const expected = want.category ? "out" : "in";
       rows.push({
@@ -67,7 +93,11 @@ export function keyRows({ presses, state, vehicles, deployOf, events = [], today
         outstanding:
           !!v &&
           expected !== rec.state &&
-          !(rec.state === "out" && expected === "in" && (rec.category === "DETAIL" || booked.has(v.id))),
+          !(
+            rec.state === "out" &&
+            expected === "in" &&
+            (rec.category === "DETAIL" || booked.has(v.id))
+          ),
         booked: !!v && booked.has(v.id),
       });
     }

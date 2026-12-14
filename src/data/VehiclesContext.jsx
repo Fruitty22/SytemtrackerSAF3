@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api, nodeStore } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { DEFAULT_VEHICLE_TYPES } from "../../shared/config.js";
@@ -6,7 +14,13 @@ import { deployability } from "../../shared/deployability.js";
 import { eventsByVehicleOn, isoDate } from "../../shared/schedule.js";
 import { applyCriteria } from "../../shared/criteria.js";
 
-const EMPTY_KEYS = { enabled: false, presses: [], state: {}, history: [], check: null };
+const EMPTY_KEYS = {
+  enabled: false,
+  presses: [],
+  state: {},
+  history: [],
+  check: null,
+};
 
 // Holds the vehicles this account can see (all of them for an administrator)
 // and, for an administrator, the list of accounts. Every change goes to the
@@ -43,60 +57,75 @@ export function VehiclesProvider({ children }) {
 
   // { soft: true } = only if this data isn't already loading (page opened, first load)
   // { quiet: true } = in the background: no loading bars, keep the old data on errors
-  const refresh = useCallback(async ({ soft = false, quiet = false } = {}) => {
-    if (!user) return;
-    const key = `${user.id}:${nodeStore.get() ?? ""}`;
-    if ((soft || quiet) && inFlight.current === key) return;
-    const mine = ++latest.current;
-    inFlight.current = key;
-    if (!quiet) {
-      setLoading(true);
-      setError("");
-    }
-    const slowTimer = quiet ? null : setTimeout(() => mine === latest.current && setSlow(true), 5000);
-    try {
-      // one request for everything (see /api/bootstrap)
-      // a background check sends what the page already has: the server then
-      // answers { unchanged: true } (a few bytes) when nothing is new
-      const [haveKey, haveHash] = lastHash.current.split("|");
-      const since = quiet && haveKey === key && haveHash ? `?since=${encodeURIComponent(haveHash)}` : "";
-      const all = await api(`/bootstrap${since}`);
-      if (mine !== latest.current) return;
-      lastLoaded.current = Date.now();
-      retries.current = 0;
-      setError("");
-      if (all.unchanged) return; // nothing changed: leave the page alone
-      lastHash.current = `${key}|${all.hash ?? ""}`;
-      // the criteria list decides which fields every page shows and counts,
-      // so it is applied before the vehicles are shown
-      applyCriteria(all.criteria);
-      setCriteria(all.criteria ?? []);
-      setValueMeanings(all.valueMeanings ?? {});
-      setEvents(all.events);
-      setVehicles(all.vehicles);
-      setUsers(all.users);
-      setDisregards(all.disregards);
-      setDisregardsUpdated(all.updated ?? {});
-      setKeys(all.keys ?? EMPTY_KEYS);
-    } catch (err) {
-      if (mine !== latest.current) return;
-      if (err.status === 401) return; // logged out: nothing to retry
-      if (!quiet) setError(err.message);
-      // a slow start or a dropped connection usually works a moment later: try again by itself
-      if (retries.current < 3) {
-        retries.current += 1;
-        setTimeout(() => refreshRef.current?.({ soft: true, quiet: lastLoaded.current > 0 }), 1500 * retries.current);
+  const refresh = useCallback(
+    async ({ soft = false, quiet = false } = {}) => {
+      if (!user) return;
+      const key = `${user.id}:${nodeStore.get() ?? ""}`;
+      if ((soft || quiet) && inFlight.current === key) return;
+      const mine = ++latest.current;
+      inFlight.current = key;
+      if (!quiet) {
+        setLoading(true);
+        setError("");
       }
-    } finally {
-      clearTimeout(slowTimer);
-      if (mine === latest.current) {
-        // always: a background check that replaced a normal load ends its loading bars too
-        setLoading(false);
-        setSlow(false);
-        inFlight.current = null;
+      const slowTimer = quiet
+        ? null
+        : setTimeout(() => mine === latest.current && setSlow(true), 5000);
+      try {
+        // one request for everything (see /api/bootstrap)
+        // a background check sends what the page already has: the server then
+        // answers { unchanged: true } (a few bytes) when nothing is new
+        const [haveKey, haveHash] = lastHash.current.split("|");
+        const since =
+          quiet && haveKey === key && haveHash
+            ? `?since=${encodeURIComponent(haveHash)}`
+            : "";
+        const all = await api(`/bootstrap${since}`);
+        if (mine !== latest.current) return;
+        lastLoaded.current = Date.now();
+        retries.current = 0;
+        setError("");
+        if (all.unchanged) return; // nothing changed: leave the page alone
+        lastHash.current = `${key}|${all.hash ?? ""}`;
+        // the criteria list decides which fields every page shows and counts,
+        // so it is applied before the vehicles are shown
+        applyCriteria(all.criteria);
+        setCriteria(all.criteria ?? []);
+        setValueMeanings(all.valueMeanings ?? {});
+        setEvents(all.events);
+        setVehicles(all.vehicles);
+        setUsers(all.users);
+        setDisregards(all.disregards);
+        setDisregardsUpdated(all.updated ?? {});
+        setKeys(all.keys ?? EMPTY_KEYS);
+      } catch (err) {
+        if (mine !== latest.current) return;
+        if (err.status === 401) return; // logged out: nothing to retry
+        if (!quiet) setError(err.message);
+        // a slow start or a dropped connection usually works a moment later: try again by itself
+        if (retries.current < 3) {
+          retries.current += 1;
+          setTimeout(
+            () =>
+              refreshRef.current?.({
+                soft: true,
+                quiet: lastLoaded.current > 0,
+              }),
+            1500 * retries.current,
+          );
+        }
+      } finally {
+        clearTimeout(slowTimer);
+        if (mine === latest.current) {
+          // always: a background check that replaced a normal load ends its loading bars too
+          setLoading(false);
+          setSlow(false);
+          inFlight.current = null;
+        }
       }
-    }
-  }, [user]);
+    },
+    [user],
+  );
   refreshRef.current = refresh;
 
   useEffect(() => {
@@ -118,7 +147,8 @@ export function VehiclesProvider({ children }) {
     if (!user) return undefined;
     const tick = (force) => {
       if (document.visibilityState !== "visible") return;
-      if (force === true || Date.now() - lastLoaded.current > 18000) refreshRef.current?.({ quiet: lastLoaded.current > 0, soft: true });
+      if (force === true || Date.now() - lastLoaded.current > 18000)
+        refreshRef.current?.({ quiet: lastLoaded.current > 0, soft: true });
     };
     const onShow = () => tick(Date.now() - lastLoaded.current > 5000);
     const id = setInterval(tick, 20000);
@@ -135,7 +165,10 @@ export function VehiclesProvider({ children }) {
 
   // a new day starts bookings / ends them: check the date every minute
   useEffect(() => {
-    const id = setInterval(() => setToday((d) => (d === isoDate() ? d : isoDate())), 60000);
+    const id = setInterval(
+      () => setToday((d) => (d === isoDate() ? d : isoDate())),
+      60000,
+    );
     return () => clearInterval(id);
   }, []);
 
@@ -152,11 +185,14 @@ export function VehiclesProvider({ children }) {
   // CRUD - each one throws an ApiError with a readable message if it fails
   const createVehicle = useCallback(
     async (input) => {
-      const { vehicle } = await api("/vehicles", { method: "POST", body: input });
+      const { vehicle } = await api("/vehicles", {
+        method: "POST",
+        body: input,
+      });
       upsert(vehicle);
       return vehicle;
     },
-    [upsert]
+    [upsert],
   );
 
   // Something may need to ask before a vehicle change is saved (the key press
@@ -170,18 +206,24 @@ export function VehiclesProvider({ children }) {
   const updateVehicle = useCallback(
     async (id, patch) => {
       const before = vehiclesRef.current.find((v) => v.id === id);
-      const decision = saveGuard.current && before ? await saveGuard.current(before, patch) : null;
+      const decision =
+        saveGuard.current && before
+          ? await saveGuard.current(before, patch)
+          : null;
       if (decision === "cancel") {
         const err = new Error("Not saved - cancelled.");
         err.cancelled = true;
         throw err;
       }
-      const { vehicle } = await api(`/vehicles/${id}`, { method: "PATCH", body: patch });
+      const { vehicle } = await api(`/vehicles/${id}`, {
+        method: "PATCH",
+        body: patch,
+      });
       upsert(vehicle);
       if (decision?.after) await decision.after(vehicle);
       return vehicle;
     },
-    [upsert]
+    [upsert],
   );
 
   // Block / clear the same fields on several vehicles in one go (Edit Blocked,
@@ -191,35 +233,51 @@ export function VehiclesProvider({ children }) {
   const setBulkGuard = useCallback((fn) => (bulkGuard.current = fn), []);
   const blockVehicles = useCallback(
     async (ids, blocks) => {
-      const befores = ids.map((id) => vehiclesRef.current.find((v) => v.id === id)).filter(Boolean);
-      const decision = bulkGuard.current ? await bulkGuard.current(befores, { blocks }) : null;
+      const befores = ids
+        .map((id) => vehiclesRef.current.find((v) => v.id === id))
+        .filter(Boolean);
+      const decision = bulkGuard.current
+        ? await bulkGuard.current(befores, { blocks })
+        : null;
       if (decision === "cancel") {
         const err = new Error("Not saved - cancelled.");
         err.cancelled = true;
         throw err;
       }
-      const { vehicles: saved } = await api("/vehicles/blocks", { method: "POST", body: { ids, blocks } });
+      const { vehicles: saved } = await api("/vehicles/blocks", {
+        method: "POST",
+        body: { ids, blocks },
+      });
       saved.forEach(upsert);
       if (decision?.after) await decision.after(saved);
       return saved;
     },
-    [upsert]
+    [upsert],
   );
 
   // ---- key press
-  const keyCall = useCallback(
-    async (path, body, method = "POST") => {
-      const result = await api(path, { method, body });
-      await refreshRef.current?.({ quiet: true });
-      return result;
-    },
-    []
-  );
+  const keyCall = useCallback(async (path, body, method = "POST") => {
+    const result = await api(path, { method, body });
+    await refreshRef.current?.({ quiet: true });
+    return result;
+  }, []);
   const moveKey = useCallback((body) => keyCall("/keys/move", body), [keyCall]);
-  const confirmKeys = useCallback((items, note) => keyCall("/keys/confirm", { items, note }), [keyCall]);
-  const checkKeys = useCallback((outstanding, note) => keyCall("/keys/check", { outstanding, note }), [keyCall]);
-  const editKeySlot = useCallback((body) => keyCall("/keys/slot", body, "PUT"), [keyCall]);
-  const setKeyPressEnabled = useCallback((enabled) => keyCall("/keys/enabled", { enabled }, "PUT"), [keyCall]);
+  const confirmKeys = useCallback(
+    (items, note) => keyCall("/keys/confirm", { items, note }),
+    [keyCall],
+  );
+  const checkKeys = useCallback(
+    (outstanding, note) => keyCall("/keys/check", { outstanding, note }),
+    [keyCall],
+  );
+  const editKeySlot = useCallback(
+    (body) => keyCall("/keys/slot", body, "PUT"),
+    [keyCall],
+  );
+  const setKeyPressEnabled = useCallback(
+    (enabled) => keyCall("/keys/enabled", { enabled }, "PUT"),
+    [keyCall],
+  );
 
   const deleteVehicle = useCallback(async (id) => {
     await api(`/vehicles/${id}`, { method: "DELETE" });
@@ -229,34 +287,46 @@ export function VehiclesProvider({ children }) {
   // Bulk actions on several vehicles; both reload the list afterwards
   const assignVehicles = useCallback(
     async (ids, ownerId) => {
-      const result = await api("/vehicles/assign", { method: "POST", body: { ids, ownerId } });
+      const result = await api("/vehicles/assign", {
+        method: "POST",
+        body: { ids, ownerId },
+      });
       await refresh();
       return result;
     },
-    [refresh]
+    [refresh],
   );
 
   const deleteVehicles = useCallback(
     async (ids) => {
-      const result = await api("/vehicles/delete", { method: "POST", body: { ids } });
+      const result = await api("/vehicles/delete", {
+        method: "POST",
+        body: { ids },
+      });
       await refresh();
       return result;
     },
-    [refresh]
+    [refresh],
   );
 
   const importVehicles = useCallback(
     async (payload) => {
-      const result = await api("/vehicles/import", { method: "POST", body: payload });
+      const result = await api("/vehicles/import", {
+        method: "POST",
+        body: payload,
+      });
       await refresh();
       return result;
     },
-    [refresh]
+    [refresh],
   );
 
   // Change which fields are ignored for one vehicle type (any account)
   const saveDisregards = useCallback(async (type, ignored) => {
-    const data = await api("/disregards", { method: "PUT", body: { type, ignored } });
+    const data = await api("/disregards", {
+      method: "PUT",
+      body: { type, ignored },
+    });
     setDisregards(data.disregards);
     setDisregardsUpdated(data.updated ?? {});
   }, []);
@@ -265,7 +335,11 @@ export function VehiclesProvider({ children }) {
   // before the full reload comes back
   const upsertUser = useCallback((u) => {
     if (!u?.id) return;
-    setUsers((list) => (list.some((x) => x.id === u.id) ? list.map((x) => (x.id === u.id ? { ...x, ...u } : x)) : [...list, u]));
+    setUsers((list) =>
+      list.some((x) => x.id === u.id)
+        ? list.map((x) => (x.id === u.id ? { ...x, ...u } : x))
+        : [...list, u],
+    );
   }, []);
 
   // Add / reclassify / remove criteria (Admin). changes: { set?, remove?, reset? }
@@ -279,7 +353,7 @@ export function VehiclesProvider({ children }) {
       await refresh();
       return data;
     },
-    [refresh]
+    [refresh],
   );
 
   // Calendar bookings - each one throws an ApiError with a readable message
@@ -287,7 +361,9 @@ export function VehiclesProvider({ children }) {
   const eventGuard = useRef(null);
   const setEventGuard = useCallback((fn) => (eventGuard.current = fn), []);
   const createEvent = useCallback(async (input) => {
-    const decision = eventGuard.current ? await eventGuard.current(input) : null;
+    const decision = eventGuard.current
+      ? await eventGuard.current(input)
+      : null;
     if (decision === "cancel") {
       const err = new Error("Not saved - cancelled.");
       err.cancelled = true;
@@ -299,7 +375,10 @@ export function VehiclesProvider({ children }) {
     return event;
   }, []);
   const updateEvent = useCallback(async (id, patch) => {
-    const { event } = await api(`/events/${id}`, { method: "PATCH", body: patch });
+    const { event } = await api(`/events/${id}`, {
+      method: "PATCH",
+      body: patch,
+    });
     setEvents((list) => list.map((e) => (e.id === id ? event : e)));
     return event;
   }, []);
@@ -309,33 +388,55 @@ export function VehiclesProvider({ children }) {
   }, []);
 
   // bookings that are on today, per vehicle
-  const todayEvents = useMemo(() => eventsByVehicleOn(events, today), [events, today]);
+  const todayEvents = useMemo(
+    () => eventsByVehicleOn(events, today),
+    [events, today],
+  );
 
   // AVAILABLE / DEPLOYED / UNAVAILABLE for every vehicle (today, including
   // today's calendar bookings), worked out once per change
   const deployMap = useMemo(
-    () => new Map(vehicles.map((v) => [v.id, deployability(v, disregards, todayEvents.get(v.id) ?? [], today)])),
+    () =>
+      new Map(
+        vehicles.map((v) => [
+          v.id,
+          deployability(v, disregards, todayEvents.get(v.id) ?? [], today),
+        ]),
+      ),
     // criteria: the lists deployability() reads change with it
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [vehicles, disregards, todayEvents, criteria, today]
+    [vehicles, disregards, todayEvents, criteria, today],
   );
   const deployOf = useCallback(
-    (vehicle) => deployMap.get(vehicle.id) ?? deployability(vehicle, disregards, todayEvents.get(vehicle.id) ?? [], today),
-    [deployMap, disregards, todayEvents, today]
+    (vehicle) =>
+      deployMap.get(vehicle.id) ??
+      deployability(
+        vehicle,
+        disregards,
+        todayEvents.get(vehicle.id) ?? [],
+        today,
+      ),
+    [deployMap, disregards, todayEvents, today],
   );
   // the same, for a vehicle as it WOULD be (not cached - e.g. before a change is saved)
   const deployPreview = useCallback(
-    (vehicle) => deployability(vehicle, disregards, todayEvents.get(vehicle.id) ?? [], today),
-    [disregards, todayEvents, today]
+    (vehicle) =>
+      deployability(
+        vehicle,
+        disregards,
+        todayEvents.get(vehicle.id) ?? [],
+        today,
+      ),
+    [disregards, todayEvents, today],
   );
 
   // suggested types = the defaults + every type already in use
   const vehicleTypes = useMemo(
     () =>
-      [...new Set([...DEFAULT_VEHICLE_TYPES, ...vehicles.map((v) => v.type)])].sort((a, b) =>
-        a.localeCompare(b)
-      ),
-    [vehicles]
+      [
+        ...new Set([...DEFAULT_VEHICLE_TYPES, ...vehicles.map((v) => v.type)]),
+      ].sort((a, b) => a.localeCompare(b)),
+    [vehicles],
   );
 
   const value = useMemo(
@@ -378,10 +479,52 @@ export function VehiclesProvider({ children }) {
       setEventGuard,
       deployPreview,
     }),
-    [setBulkGuard, blockVehicles, setKeyPressEnabled, setEventGuard, keys, moveKey, confirmKeys, checkKeys, editKeySlot, setSaveGuard, deployPreview, vehicles, users, upsertUser, vehicleTypes, disregards, disregardsUpdated, saveDisregards, criteria, saveCriteria, valueMeanings, deployOf, events, today, createEvent, updateEvent, deleteEvent, loading, slow, error, refresh, createVehicle, updateVehicle, deleteVehicle, importVehicles, assignVehicles, deleteVehicles]
+    [
+      setBulkGuard,
+      blockVehicles,
+      setKeyPressEnabled,
+      setEventGuard,
+      keys,
+      moveKey,
+      confirmKeys,
+      checkKeys,
+      editKeySlot,
+      setSaveGuard,
+      deployPreview,
+      vehicles,
+      users,
+      upsertUser,
+      vehicleTypes,
+      disregards,
+      disregardsUpdated,
+      saveDisregards,
+      criteria,
+      saveCriteria,
+      valueMeanings,
+      deployOf,
+      events,
+      today,
+      createEvent,
+      updateEvent,
+      deleteEvent,
+      loading,
+      slow,
+      error,
+      refresh,
+      createVehicle,
+      updateVehicle,
+      deleteVehicle,
+      importVehicles,
+      assignVehicles,
+      deleteVehicles,
+    ],
   );
 
-  return <VehiclesContext.Provider value={value}>{children}</VehiclesContext.Provider>;
+  return (
+    <VehiclesContext.Provider value={value}>
+      {children}
+    </VehiclesContext.Provider>
+  );
 }
 
 export const useVehicles = () => useContext(VehiclesContext);

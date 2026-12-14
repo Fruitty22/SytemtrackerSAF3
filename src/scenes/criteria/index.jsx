@@ -54,11 +54,15 @@ const Criteria = () => {
   // how many vehicles have a value saved for this criteria
   const usedBy = (c) =>
     vehicles.filter((v) =>
-      c.category === "MAINTENANCE" ? v.maintenance?.[c.name]?.level : v.blocks?.[c.name]?.value
+      c.category === "MAINTENANCE"
+        ? v.maintenance?.[c.name]?.level
+        : v.blocks?.[c.name]?.value,
     ).length;
 
   const sorted = [...criteria].sort(
-    (a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category) || a.name.localeCompare(b.name)
+    (a, b) =>
+      ORDER.indexOf(a.category) - ORDER.indexOf(b.category) ||
+      a.name.localeCompare(b.name),
   );
 
   return (
@@ -70,7 +74,10 @@ const Criteria = () => {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 3fr) minmax(0, 2fr)" },
+          gridTemplateColumns: {
+            xs: "1fr",
+            lg: "minmax(0, 3fr) minmax(0, 2fr)",
+          },
           gap: "20px",
           alignItems: "start",
         }}
@@ -88,11 +95,17 @@ const Criteria = () => {
             </TableHead>
             <TableBody>
               {sorted.map((c) => (
-                <TableRow key={c.name} sx={{ opacity: c.category === "IGNORE" ? 0.6 : 1 }}>
+                <TableRow
+                  key={c.name}
+                  sx={{ opacity: c.category === "IGNORE" ? 0.6 : 1 }}
+                >
                   <TableCell sx={{ fontWeight: 700 }}>
                     {c.name}
                     {DEPLOYED_FIELDS.includes(c.name) && (
-                      <Typography variant="caption" sx={{ display: "block", opacity: 0.7 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{ display: "block", opacity: 0.7 }}
+                      >
                         counts as {DEPLOY_LABELS.deployed}
                       </Typography>
                     )}
@@ -113,7 +126,11 @@ const Criteria = () => {
                             (usedBy(c)
                               ? `Values already saved for ${usedBy(c)} vehicle(s) stop counting until they are entered again for the new kind.`
                               : ""),
-                          run: () => run({ set: [{ name: c.name, category: next }] }, `${c.name} is now ${CATEGORIES[next]}.`),
+                          run: () =>
+                            run(
+                              { set: [{ name: c.name, category: next }] },
+                              `${c.name} is now ${CATEGORIES[next]}.`,
+                            ),
                         });
                       }}
                     >
@@ -124,10 +141,14 @@ const Criteria = () => {
                       ))}
                     </TextField>
                   </TableCell>
-                  <TableCell align="right">{c.category === "IGNORE" ? "-" : usedBy(c)}</TableCell>
+                  <TableCell align="right">
+                    {c.category === "IGNORE" ? "-" : usedBy(c)}
+                  </TableCell>
                   <TableCell>
                     <Typography variant="caption">
-                      {c.addedBy === "default" ? "default" : `${formatDateTime(c.addedAt)} · ${c.addedBy ?? ""}`}
+                      {c.addedBy === "default"
+                        ? "default"
+                        : `${formatDateTime(c.addedAt)} · ${c.addedBy ?? ""}`}
                     </Typography>
                   </TableCell>
                   <TableCell padding="checkbox">
@@ -140,7 +161,8 @@ const Criteria = () => {
                             setConfirm({
                               title: `Remove ${c.name}?`,
                               text: "It stops counting, and the next import that has this column asks how to classify it again.",
-                              run: () => run({ remove: [c.name] }, `${c.name} removed.`),
+                              run: () =>
+                                run({ remove: [c.name] }, `${c.name} removed.`),
                             })
                           }
                         >
@@ -155,16 +177,36 @@ const Criteria = () => {
           </Table>
         </Box>
 
-        <Box sx={{ ...PANEL, p: 2, display: "flex", flexDirection: "column", gap: 2 }}>
+        <Box
+          sx={{
+            ...PANEL,
+            p: 2,
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+          }}
+        >
           <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Add a criteria
           </Typography>
           <Typography variant="body2" sx={{ opacity: 0.8 }}>
-            Usually done for you: the import asks about every new column it finds (Scan criteria). Add one here to
-            enter it in the app before it is in any file.
+            Usually done for you: the import asks about every new column it
+            finds (Scan criteria). Add one here to enter it in the app before it
+            is in any file.
           </Typography>
-          <TextField size="small" label="Column title" value={name} onChange={(e) => setName(e.target.value)} />
-          <TextField select size="small" label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <TextField
+            size="small"
+            label="Column title"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <TextField
+            select
+            size="small"
+            label="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
             {ORDER.map((k) => (
               <MenuItem key={k} value={k}>
                 {CATEGORIES[k]}
@@ -175,7 +217,12 @@ const Criteria = () => {
             variant="contained"
             color="secondary"
             disabled={busy || !name.trim()}
-            onClick={() => run({ set: [{ name, category }] }, `${name.trim().toUpperCase()} added.`).then(() => setName(""))}
+            onClick={() =>
+              run(
+                { set: [{ name, category }] },
+                `${name.trim().toUpperCase()} added.`,
+              ).then(() => setName(""))
+            }
           >
             Add
           </Button>
@@ -188,7 +235,11 @@ const Criteria = () => {
                 setConfirm({
                   title: "Reset all criteria?",
                   text: "Every classification goes back to the starting list. Columns added since will be asked about again on the next import.",
-                  run: () => run({ reset: true }, "Criteria reset to the starting list."),
+                  run: () =>
+                    run(
+                      { reset: true },
+                      "Criteria reset to the starting list.",
+                    ),
                 })
               }
             >

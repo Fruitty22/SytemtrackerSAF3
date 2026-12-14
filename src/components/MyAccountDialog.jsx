@@ -19,7 +19,9 @@ const MyAccountDialog = ({ onClose }) => {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const changed = name.trim() !== user.name || username.trim().toLowerCase() !== user.username;
+  const changed =
+    name.trim() !== user.name ||
+    username.trim().toLowerCase() !== user.username;
 
   const submit = async (event) => {
     event.preventDefault();
@@ -39,7 +41,14 @@ const MyAccountDialog = ({ onClose }) => {
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <form onSubmit={submit}>
         <DialogTitle>My account</DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "8px !important" }}>
+        <DialogContent
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+            pt: "8px !important",
+          }}
+        >
           <TextField
             label="Display name"
             helperText="How you appear in the app, e.g. 3SG Rizq"

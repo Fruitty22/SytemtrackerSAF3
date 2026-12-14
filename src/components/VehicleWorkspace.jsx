@@ -70,7 +70,16 @@ import { byMid } from "../utils/vehicle";
 //   renderBulk(list, clear)  optional: each vehicle gets a tick box; with any
 //                        ticked, the right side shows this instead (change
 //                        them all at once). clear() unticks them all.
-const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail, summary, alertOf, renderBulk }) => {
+const VehicleWorkspace = ({
+  title,
+  subtitle,
+  filters,
+  renderBadge,
+  renderDetail,
+  summary,
+  alertOf,
+  renderBulk,
+}) => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   const { isAdmin } = useAuth();
@@ -127,15 +136,18 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
           (v) =>
             (type === "ALL" || v.type === type) &&
             (!query || v.mid.includes(query)) &&
-            (!activeFilter || activeFilter.test(v))
+            (!activeFilter || activeFilter.test(v)),
         )
         .sort(byMid),
-    [vehicles, type, query, activeFilter]
+    [vehicles, type, query, activeFilter],
   );
 
   const selected = vehicles.find((v) => v.id === selectedId) ?? null;
   // ticked vehicles that still exist (one may have been deleted meanwhile)
-  const tickedList = useMemo(() => vehicles.filter((v) => ticked.has(v.id)).sort(byMid), [vehicles, ticked]);
+  const tickedList = useMemo(
+    () => vehicles.filter((v) => ticked.has(v.id)).sort(byMid),
+    [vehicles, ticked],
+  );
   const bulk = !!renderBulk && tickedList.length > 0;
   const allShownTicked = list.length > 0 && list.every((v) => ticked.has(v.id));
   const toggleAllShown = () =>
@@ -150,9 +162,22 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
 
   return (
     <Box sx={{ m: { xs: "12px", sm: "20px" } }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 2 }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          flexWrap: "wrap",
+          gap: 2,
+        }}
+      >
         <Header title={title} subtitle={subtitle} />
-        <Button variant="contained" color="secondary" startIcon={<AddOutlinedIcon />} onClick={openCreate}>
+        <Button
+          variant="contained"
+          color="secondary"
+          startIcon={<AddOutlinedIcon />}
+          onClick={openCreate}
+        >
           Add vehicle
         </Button>
       </Box>
@@ -167,15 +192,26 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(280px, 380px) minmax(0, 1fr)" },
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            md: "minmax(280px, 380px) minmax(0, 1fr)",
+          },
           gap: "20px",
           alignItems: "start",
         }}
       >
         {/* LEFT: pick a vehicle */}
         <Box sx={{ ...PANEL, p: 2 }}>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 1.5 }}>
-            <TextField select size="small" label="Vehicle type" value={type} onChange={(e) => setType(e.target.value)}>
+          <Box
+            sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 1.5 }}
+          >
+            <TextField
+              select
+              size="small"
+              label="Vehicle type"
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+            >
               <MenuItem value="ALL">All types ({vehicles.length})</MenuItem>
               {typeCounts.map(([t, n]) => (
                 <MenuItem key={t} value={t}>
@@ -190,7 +226,13 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
               onChange={(e) => setSearch(e.target.value)}
             />
             {filters && (
-              <TextField select size="small" label="Show" value={show} onChange={(e) => setShow(e.target.value)}>
+              <TextField
+                select
+                size="small"
+                label="Show"
+                value={show}
+                onChange={(e) => setShow(e.target.value)}
+              >
                 {filters.map((f) => (
                   <MenuItem key={f.value} value={f.value}>
                     {f.label}
@@ -200,15 +242,27 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
             )}
           </Box>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5, minHeight: 34 }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+              mb: 0.5,
+              minHeight: 34,
+            }}
+          >
             {renderBulk && (
               <Checkbox
                 size="small"
                 checked={allShownTicked}
-                indeterminate={!allShownTicked && list.some((v) => ticked.has(v.id))}
+                indeterminate={
+                  !allShownTicked && list.some((v) => ticked.has(v.id))
+                }
                 onChange={toggleAllShown}
                 disabled={list.length === 0}
-                slotProps={{ input: { "aria-label": `Tick all ${list.length} shown` } }}
+                slotProps={{
+                  input: { "aria-label": `Tick all ${list.length} shown` },
+                }}
                 sx={{ p: 0.5, ml: 0.75 }}
               />
             )}
@@ -216,7 +270,12 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
               MID number ({list.length})
             </Typography>
             {bulk && (
-              <Button size="small" color="secondary" onClick={clearTicked} sx={{ whiteSpace: "nowrap" }}>
+              <Button
+                size="small"
+                color="secondary"
+                onClick={clearTicked}
+                sx={{ whiteSpace: "nowrap" }}
+              >
                 {tickedList.length} ticked · Clear
               </Button>
             )}
@@ -230,7 +289,9 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
               backgroundColor: "background.default",
               borderRadius: "4px",
               // room for the glow around matches while searching
-              ...(query ? { p: 1, display: "flex", flexDirection: "column", gap: 1 } : {}),
+              ...(query
+                ? { p: 1, display: "flex", flexDirection: "column", gap: 1 }
+                : {}),
             }}
           >
             {list.slice(0, listState.limit).map((v) => {
@@ -238,71 +299,88 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
               const alert = !query && alertOf?.(v);
               const red = theme.palette.error.main;
               return (
-              <ListItemButton
-                key={v.id}
-                selected={bulk ? ticked.has(v.id) : v.id === selectedId}
-                // while vehicles are ticked, a click ticks / unticks
-                onClick={() => (bulk ? tick(v.id) : setSelectedId(v.id))}
-                sx={{
-                  display: "flex",
-                  gap: 1,
-                  alignItems: "center",
-                  // needs attention (e.g. blank maintenance items): glows red
-                  ...(alert
-                    ? {
-                        my: 0.5,
-                        borderRadius: "10px",
-                        backgroundColor: alpha(red, 0.1),
-                        boxShadow: `inset 0 0 0 1px ${alpha(red, 0.75)}, 0 0 12px ${alpha(red, 0.35)}`,
-                        "&:hover": { backgroundColor: alpha(red, 0.18) },
-                      }
-                    : {}),
-                  // searching: every match glows teal, an exact MID match pulses
-                  ...(query
-                    ? {
-                        borderRadius: "10px",
-                        backgroundColor: alpha(glow, exact ? 0.2 : 0.1),
-                        boxShadow: `0 0 0 1px ${alpha(glow, 0.7)}, 0 0 14px ${alpha(glow, 0.35)}`,
-                        transition: "box-shadow .2s ease, background-color .2s ease",
-                        "&:hover": { backgroundColor: alpha(glow, 0.18) },
-                        ...(exact
-                          ? {
-                              animation: `${matchPulse(glow)} 2.2s ease-in-out infinite`,
-                              "@media (prefers-reduced-motion: reduce)": { animation: "none", boxShadow: `0 0 0 2px ${glow}, 0 0 18px ${alpha(glow, 0.6)}` },
-                            }
-                          : {}),
-                      }
-                    : {}),
-                }}
-              >
-                {renderBulk && (
-                  <Checkbox
-                    size="small"
-                    checked={ticked.has(v.id)}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={() => tick(v.id)}
-                    slotProps={{ input: { "aria-label": `Tick ${v.mid}` } }}
-                    sx={{ p: 0.5, ml: -0.5 }}
-                  />
-                )}
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 700, fontSize: 15 }}>
-                    <MidWithMatch mid={v.mid} query={query} color={glow} />
-                  </Typography>
-                  {(type === "ALL" || isAdmin) && (
-                    <Typography variant="caption" sx={{ color: colors.grey[300] }} noWrap component="div">
-                      {type === "ALL" ? v.type : ""}
-                      {type === "ALL" && isAdmin ? " · " : ""}
-                      {isAdmin ? v.ownerName : ""}
-                    </Typography>
+                <ListItemButton
+                  key={v.id}
+                  selected={bulk ? ticked.has(v.id) : v.id === selectedId}
+                  // while vehicles are ticked, a click ticks / unticks
+                  onClick={() => (bulk ? tick(v.id) : setSelectedId(v.id))}
+                  sx={{
+                    display: "flex",
+                    gap: 1,
+                    alignItems: "center",
+                    // needs attention (e.g. blank maintenance items): glows red
+                    ...(alert
+                      ? {
+                          my: 0.5,
+                          borderRadius: "10px",
+                          backgroundColor: alpha(red, 0.1),
+                          boxShadow: `inset 0 0 0 1px ${alpha(red, 0.75)}, 0 0 12px ${alpha(red, 0.35)}`,
+                          "&:hover": { backgroundColor: alpha(red, 0.18) },
+                        }
+                      : {}),
+                    // searching: every match glows teal, an exact MID match pulses
+                    ...(query
+                      ? {
+                          borderRadius: "10px",
+                          backgroundColor: alpha(glow, exact ? 0.2 : 0.1),
+                          boxShadow: `0 0 0 1px ${alpha(glow, 0.7)}, 0 0 14px ${alpha(glow, 0.35)}`,
+                          transition:
+                            "box-shadow .2s ease, background-color .2s ease",
+                          "&:hover": { backgroundColor: alpha(glow, 0.18) },
+                          ...(exact
+                            ? {
+                                animation: `${matchPulse(glow)} 2.2s ease-in-out infinite`,
+                                "@media (prefers-reduced-motion: reduce)": {
+                                  animation: "none",
+                                  boxShadow: `0 0 0 2px ${glow}, 0 0 18px ${alpha(glow, 0.6)}`,
+                                },
+                              }
+                            : {}),
+                        }
+                      : {}),
+                  }}
+                >
+                  {renderBulk && (
+                    <Checkbox
+                      size="small"
+                      checked={ticked.has(v.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => tick(v.id)}
+                      slotProps={{ input: { "aria-label": `Tick ${v.mid}` } }}
+                      sx={{ p: 0.5, ml: -0.5 }}
+                    />
                   )}
-                </Box>
-                {renderBadge?.(v)}
-              </ListItemButton>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 15 }}>
+                      <MidWithMatch mid={v.mid} query={query} color={glow} />
+                    </Typography>
+                    {(type === "ALL" || isAdmin) && (
+                      <Typography
+                        variant="caption"
+                        sx={{ color: colors.grey[300] }}
+                        noWrap
+                        component="div"
+                      >
+                        {type === "ALL" ? v.type : ""}
+                        {type === "ALL" && isAdmin ? " · " : ""}
+                        {isAdmin ? v.ownerName : ""}
+                      </Typography>
+                    )}
+                  </Box>
+                  {renderBadge?.(v)}
+                </ListItemButton>
               );
             })}
             {(listState.hidden > 0 || listState.expanded) && (
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center", p: 1.5 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  gap: 1,
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  p: 1.5,
+                }}
+              >
                 <Typography variant="caption" sx={{ opacity: 0.7 }}>
                   Showing {listState.limit} of {list.length}
                 </Typography>
@@ -311,7 +389,11 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
             )}
             {list.length === 0 && (
               <Typography sx={{ p: 2, color: colors.grey[300] }}>
-                {loading ? "Loading..." : vehicles.length === 0 ? "No vehicles yet. Add one, or import them on Manage Vehicles." : "No vehicles match."}
+                {loading
+                  ? "Loading..."
+                  : vehicles.length === 0
+                    ? "No vehicles yet. Add one, or import them on Manage Vehicles."
+                    : "No vehicles match."}
               </Typography>
             )}
           </List>
@@ -321,12 +403,28 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
         <Box sx={{ ...PANEL, p: { xs: 2, sm: 3 }, minHeight: 300 }}>
           {bulk ? (
             <>
-              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, flexWrap: "wrap", mb: 1.5 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  gap: 2,
+                  flexWrap: "wrap",
+                  mb: 1.5,
+                }}
+              >
                 <Box>
-                  <Typography variant="h2" sx={{ fontWeight: "bold", color: colors.grey[100] }}>
-                    {tickedList.length} vehicle{tickedList.length === 1 ? "" : "s"}
+                  <Typography
+                    variant="h2"
+                    sx={{ fontWeight: "bold", color: colors.grey[100] }}
+                  >
+                    {tickedList.length} vehicle
+                    {tickedList.length === 1 ? "" : "s"}
                   </Typography>
-                  <Typography variant="h5" sx={{ color: colors.greenAccent[400] }}>
+                  <Typography
+                    variant="h5"
+                    sx={{ color: colors.greenAccent[400] }}
+                  >
                     ticked in the list - change them all at once
                   </Typography>
                 </Box>
@@ -334,30 +432,69 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
                   Untick all
                 </Button>
               </Box>
-              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 2, maxHeight: 96, overflowY: "auto" }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 0.75,
+                  mb: 2,
+                  maxHeight: 96,
+                  overflowY: "auto",
+                }}
+              >
                 {tickedList.map((v) => (
-                  <Chip key={v.id} size="small" label={v.mid} onDelete={() => tick(v.id)} />
+                  <Chip
+                    key={v.id}
+                    size="small"
+                    label={v.mid}
+                    onDelete={() => tick(v.id)}
+                  />
                 ))}
               </Box>
               {renderBulk(tickedList, clearTicked)}
             </>
           ) : selected ? (
             <>
-              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, flexWrap: "wrap", mb: 2 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  gap: 2,
+                  flexWrap: "wrap",
+                  mb: 2,
+                }}
+              >
                 <Box>
-                  <Typography variant="h2" sx={{ fontWeight: "bold", color: colors.grey[100] }}>
+                  <Typography
+                    variant="h2"
+                    sx={{ fontWeight: "bold", color: colors.grey[100] }}
+                  >
                     {selected.mid}
                   </Typography>
-                  <Typography variant="h5" sx={{ color: colors.greenAccent[400] }}>
+                  <Typography
+                    variant="h5"
+                    sx={{ color: colors.greenAccent[400] }}
+                  >
                     {selected.type}
                     {isAdmin ? ` · ${selected.ownerName}` : ""}
                   </Typography>
                 </Box>
                 <Box sx={{ display: "flex", gap: 1 }}>
-                  <Button size="small" color="inherit" startIcon={<EditOutlinedIcon />} onClick={() => openEdit(selected)}>
+                  <Button
+                    size="small"
+                    color="inherit"
+                    startIcon={<EditOutlinedIcon />}
+                    onClick={() => openEdit(selected)}
+                  >
                     Edit details
                   </Button>
-                  <Button size="small" color="error" startIcon={<DeleteOutlineOutlinedIcon />} onClick={() => openDelete(selected)}>
+                  <Button
+                    size="small"
+                    color="error"
+                    startIcon={<DeleteOutlineOutlinedIcon />}
+                    onClick={() => openDelete(selected)}
+                  >
                     Delete
                   </Button>
                 </Box>
@@ -366,8 +503,17 @@ const VehicleWorkspace = ({ title, subtitle, filters, renderBadge, renderDetail,
               <Box key={selected.id}>{renderDetail(selected)}</Box>
             </>
           ) : (
-            <Box sx={{ height: 260, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Typography sx={{ color: colors.grey[300], textAlign: "center", px: 2 }}>
+            <Box
+              sx={{
+                height: 260,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Typography
+                sx={{ color: colors.grey[300], textAlign: "center", px: 2 }}
+              >
                 Select a vehicle from the list to see and change it.
                 {renderBulk ? " Tick several to change them all at once." : ""}
               </Typography>

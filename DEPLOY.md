@@ -56,12 +56,12 @@ Your existing project `systemtracker-saf-2` can be reused:
    output `dist`. Leave the defaults.
 3. **Settings → Environment Variables**: add these for **Production** (and Preview if you use it):
 
-   | Name | Value |
-   | --- | --- |
-   | `SUPABASE_URL` | the Project URL from step 1 |
-   | `SUPABASE_SERVICE_ROLE_KEY` | the service_role / secret key from step 1 |
-   | `GROQ_API_KEY` | optional: free Groq key for the smarter assistant (step 5) |
-   | `ALLOW_SIGNUP` | `false` once your accounts exist (step 6) |
+   | Name                        | Value                                                      |
+   | --------------------------- | ---------------------------------------------------------- |
+   | `SUPABASE_URL`              | the Project URL from step 1                                |
+   | `SUPABASE_SERVICE_ROLE_KEY` | the service_role / secret key from step 1                  |
+   | `GROQ_API_KEY`              | optional: free Groq key for the smarter assistant (step 5) |
+   | `ALLOW_SIGNUP`              | `false` once your accounts exist (step 6)                  |
 
 4. **Deployments** → **Redeploy** (env variables only apply to new deployments).
 5. Open the site. With an empty database it opens on **Sign up**: the first account
@@ -94,14 +94,14 @@ The robot button at the bottom right works **straight away, with no key and no c
 **Built-in assistant (default):** no AI service, nothing leaves your app. It understands
 short, direct requests:
 
-| Type | Example |
-| --- | --- |
-| How-to | "how do I import Excel files?", "how do I unblock a vehicle?", "what does DEPLOYED mean?" |
-| Counts | "how many vehicles are unavailable?", "summary" |
-| Lists | "which 6 TON GS are down?", "which vehicles are on tasking?", "show overseas vehicles", "which have aircon N" |
-| One vehicle | "21714", "why is 21714 unavailable?" |
-| Changes (cards to Confirm) | "set 21714 aircon N", "21714 tyres Y and MLC N", "put 21717 on tasking XCA", "clear VOR on 21718", "mark 21829 and 21843 VOR X" |
-| Bookings (cards to Confirm) | "book 21714 for tasking XCA tomorrow", "book 21714 servicing 12/11 to 14/11" |
+| Type                        | Example                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| How-to                      | "how do I import Excel files?", "how do I unblock a vehicle?", "what does DEPLOYED mean?"                                       |
+| Counts                      | "how many vehicles are unavailable?", "summary"                                                                                 |
+| Lists                       | "which 6 TON GS are down?", "which vehicles are on tasking?", "show overseas vehicles", "which have aircon N"                   |
+| One vehicle                 | "21714", "why is 21714 unavailable?"                                                                                            |
+| Changes (cards to Confirm)  | "set 21714 aircon N", "21714 tyres Y and MLC N", "put 21717 on tasking XCA", "clear VOR on 21718", "mark 21829 and 21843 VOR X" |
+| Bookings (cards to Confirm) | "book 21714 for tasking XCA tomorrow", "book 21714 servicing 12/11 to 14/11"                                                    |
 
 **Optional, smarter and still free: Groq.** For free-form questions ("anything due for
 servicing that's also on standby?"), add a free Groq key:
@@ -150,11 +150,11 @@ the cloud database or Groq locally, copy `.env.example` to `.env.local` and fill
 
 ## If something goes wrong
 
-| What you see | Fix |
-| --- | --- |
-| "No database is connected" | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` missing in Vercel; add them and **Redeploy** |
-| "The table fleet_store doesn't exist yet" | Run `supabase/schema.sql` in the Supabase SQL Editor |
-| "Database error (401)" | Wrong key: use the **service_role / secret** key, not the anon / publishable key |
+| What you see                                    | Fix                                                                                                                                     |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| "No database is connected"                      | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` missing in Vercel; add them and **Redeploy**                                               |
+| "The table fleet_store doesn't exist yet"       | Run `supabase/schema.sql` in the Supabase SQL Editor                                                                                    |
+| "Database error (401)"                          | Wrong key: use the **service_role / secret** key, not the anon / publishable key                                                        |
 | Assistant says "the AI service isn't answering" | Groq key wrong or free quota used up; the built-in assistant answers meanwhile. Check the key in Vercel, or wait for the quota to reset |
-| An import went wrong | Straight after it, press **Undo this import** in the import window |
-| Vercel logs | Vercel → project → **Logs** (errors from `/api` show up there) |
+| An import went wrong                            | Straight after it, press **Undo this import** in the import window                                                                      |
+| Vercel logs                                     | Vercel → project → **Logs** (errors from `/api` show up there)                                                                          |

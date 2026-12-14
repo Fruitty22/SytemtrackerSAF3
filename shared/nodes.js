@@ -19,4 +19,5 @@ export const NODES = [
 // The node that holds the data from before nodes existed, and the Super Admin accounts
 export const MAIN_NODE = "ktn";
 
-export const nodeByKey = (key) => NODES.find((n) => n.key === String(key ?? "").toLowerCase()) ?? null;
+export const nodeByKey = (key) =>
+  NODES.find((n) => n.key === String(key ?? "").toLowerCase()) ?? null;

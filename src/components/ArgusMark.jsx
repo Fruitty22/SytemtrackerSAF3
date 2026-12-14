@@ -19,10 +19,13 @@ const glow = keyframes`
 `;
 
 // ---- the drawing, in a 100 x 100 box
-export const HEX = "M50 4 Q52.5 4 55 5.4 L87.5 24.2 Q92 26.8 92 32 V68 Q92 73.2 87.5 75.8 L55 94.6 Q50 97.5 45 94.6 L12.5 75.8 Q8 73.2 8 68 V32 Q8 26.8 12.5 24.2 L45 5.4 Q47.5 4 50 4 Z";
+export const HEX =
+  "M50 4 Q52.5 4 55 5.4 L87.5 24.2 Q92 26.8 92 32 V68 Q92 73.2 87.5 75.8 L55 94.6 Q50 97.5 45 94.6 L12.5 75.8 Q8 73.2 8 68 V32 Q8 26.8 12.5 24.2 L45 5.4 Q47.5 4 50 4 Z";
 export const PLUME = "M37 27 Q50 9 63 27 Q50 22 37 27 Z";
-export const HELMET = "M50 23 C35.5 23 28 34 28 47 L28 71 L40.5 77.5 L44 60.5 L44 76 L56 76 L56 60.5 L59.5 77.5 L72 71 L72 47 C72 34 64.5 23 50 23 Z";
-export const VISOR = "M30 44.5 Q50 38 70 44.5 L69 52 Q59 49.5 54.5 54 L54.5 76 L45.5 76 L45.5 54 Q41 49.5 31 52 Z";
+export const HELMET =
+  "M50 23 C35.5 23 28 34 28 47 L28 71 L40.5 77.5 L44 60.5 L44 76 L56 76 L56 60.5 L59.5 77.5 L72 71 L72 47 C72 34 64.5 23 50 23 Z";
+export const VISOR =
+  "M30 44.5 Q50 38 70 44.5 L69 52 Q59 49.5 54.5 54 L54.5 76 L45.5 76 L45.5 54 Q41 49.5 31 52 Z";
 export const EYE_L = "M34 47.6 Q38.2 44.9 42.4 47.6 Q38.2 50.3 34 47.6 Z";
 export const EYE_R = "M57.6 47.6 Q61.8 44.9 66 47.6 Q61.8 50.3 57.6 47.6 Z";
 
@@ -86,7 +89,8 @@ export const NODE_LOGOS = {
   ltc: {
     meaning: "Lightning bolt: power and speed",
     gold: true,
-    front: () => `<path d="M53 72 L42 84 L49 84 L46 93 L58 80 L51 80 Z" fill="${NAVY}"/>`,
+    front: () =>
+      `<path d="M53 72 L42 84 L49 84 L46 93 L58 80 L51 80 Z" fill="${NAVY}"/>`,
   },
   hq: {
     meaning: "Eagle wings: Zeus' eagle, the highest command",
@@ -119,10 +123,14 @@ export function logoMarkup(nodeKey, p = "am", { glowLayer = true } = {}) {
   const n = NODE_LOGOS[nodeKey];
   const gold = !!n?.gold;
   const isNode = !!n;
-  const h = n?.helmet ?? (isNode ? { scale: 0.84, y: 44 } : { scale: 1, y: 46 });
+  const h =
+    n?.helmet ?? (isNode ? { scale: 0.84, y: 44 } : { scale: 1, y: 46 });
   const helmetFill = gold ? "#1b2340" : WHITE;
   const visorFill = gold ? "#06080f" : BRAND.logoVisor;
-  const rim = gold || !n?.goldRim ? `stroke="#fff" stroke-opacity="${gold ? 0.3 : 0.22}"` : `stroke="url(#${p}-gold)" stroke-opacity=".9"`;
+  const rim =
+    gold || !n?.goldRim
+      ? `stroke="#fff" stroke-opacity="${gold ? 0.3 : 0.22}"`
+      : `stroke="url(#${p}-gold)" stroke-opacity=".9"`;
   const eyes = `<path d="${EYE_L}" fill="#7ef0cf"/><path d="${EYE_R}" fill="#7ef0cf"/>`;
   return `<defs>
 <linearGradient id="${p}-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${BRAND.logoFrom}"/><stop offset="1" stop-color="${BRAND.logoTo}"/></linearGradient>
@@ -143,14 +151,25 @@ ${glowLayer ? `<g class="eye-glow" filter="url(#${p}-soft)">${eyes}</g>` : ""}
 ${n?.front ? n.front(p) : ""}`;
 }
 
-
 // ---- Company badges: each node's own animal (from the company insignia) in
 // the ARGUS hexagon, with a glow in the animal's colour, a white rim light, a
 // drop shadow, and the top of the animal breaking out over the frame.
 // Pictures are in public/nodes/<node>.webp (background already removed).
-const STEEL = ["0.04 0.20 0.50 0.82 1", "0.07 0.30 0.62 0.90 1", "0.14 0.45 0.80 0.97 1"];
+const STEEL = [
+  "0.04 0.20 0.50 0.82 1",
+  "0.07 0.30 0.62 0.90 1",
+  "0.14 0.45 0.80 0.97 1",
+];
 export const NODE_BADGES = {
-  ktn: { w: 440, h: 434, accent: "#38e1ff", fit: 76, bottom: 88, wind: true, eye: [0.327, 0.389] },
+  ktn: {
+    w: 440,
+    h: 434,
+    accent: "#38e1ff",
+    fit: 76,
+    bottom: 88,
+    wind: true,
+    eye: [0.327, 0.389],
+  },
   kranji: { w: 362, h: 420, accent: "#dfe8f5" },
   "mandai-hill": { w: 352, h: 420, accent: "#ff4040" },
   ltc: { w: 386, h: 420, accent: "#ff8a2a" },
@@ -234,7 +253,9 @@ const ArgusMark = ({ size = 48, node, animate = true, title, sx }) => {
           animation: `${blink} 5s ease-in-out infinite`,
         },
         "& .eye-glow": { animation: `${glow} 2.5s ease-in-out infinite` },
-        "@media (prefers-reduced-motion: reduce)": { "& .eyes, & .eye-glow": { animation: "none" } },
+        "@media (prefers-reduced-motion: reduce)": {
+          "& .eyes, & .eye-glow": { animation: "none" },
+        },
       }
     : {};
   return (
@@ -256,7 +277,11 @@ const ArgusMark = ({ size = 48, node, animate = true, title, sx }) => {
         ...sx,
       }}
       // fixed drawing from this file (no user text in it)
-      dangerouslySetInnerHTML={{ __html: NODE_BADGES[node] ? badgeMarkup(node, id) : logoMarkup(node, id) }}
+      dangerouslySetInnerHTML={{
+        __html: NODE_BADGES[node]
+          ? badgeMarkup(node, id)
+          : logoMarkup(node, id),
+      }}
     />
   );
 };

@@ -6,7 +6,11 @@ import { useVehicles } from "../data/VehiclesContext";
 // Add / edit / delete vehicle dialogs that any page can use:
 //   const { openCreate, openEdit, openDelete, dialogs } = useVehicleDialogs({ onCreated });
 //   ...render {dialogs} somewhere in the page.
-export default function useVehicleDialogs({ onCreated, onDeleted, defaultType } = {}) {
+export default function useVehicleDialogs({
+  onCreated,
+  onDeleted,
+  defaultType,
+} = {}) {
   const { deleteVehicle } = useVehicles();
   const [editing, setEditing] = useState(null); // { vehicle } ; vehicle null = create
   const [deleting, setDeleting] = useState(null);

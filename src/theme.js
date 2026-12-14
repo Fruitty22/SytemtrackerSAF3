@@ -153,10 +153,12 @@ const GLASS = {
     panel: "rgba(12, 34, 37, 0.40)",
     popup: "rgba(7, 24, 27, 0.80)",
     well: "rgba(1, 8, 9, 0.50)",
-    sheen: "linear-gradient(140deg, rgba(255,255,255,.08), rgba(255,255,255,.015) 55%, rgba(255,255,255,.04))",
+    sheen:
+      "linear-gradient(140deg, rgba(255,255,255,.08), rgba(255,255,255,.015) 55%, rgba(255,255,255,.04))",
     edge: "rgba(255, 255, 255, 0.11)",
     shadow: "inset 0 1px 0 rgba(255,255,255,.16), 0 10px 28px rgba(0,0,0,.35)",
-    popupShadow: "inset 0 1px 0 rgba(255,255,255,.20), 0 24px 60px rgba(0,0,0,.55)",
+    popupShadow:
+      "inset 0 1px 0 rgba(255,255,255,.20), 0 24px 60px rgba(0,0,0,.55)",
     dim: "rgba(0, 0, 0, 0.35)",
   },
   light: {
@@ -167,15 +169,20 @@ const GLASS = {
     panel: "rgba(255, 255, 255, 0.55)",
     popup: "rgba(255, 255, 255, 0.82)",
     well: "rgba(255, 255, 255, 0.55)",
-    sheen: "linear-gradient(140deg, rgba(255,255,255,.55), rgba(255,255,255,.1) 55%, rgba(255,255,255,.3))",
+    sheen:
+      "linear-gradient(140deg, rgba(255,255,255,.55), rgba(255,255,255,.1) 55%, rgba(255,255,255,.3))",
     edge: "rgba(255, 255, 255, 0.85)",
     shadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 8px 24px rgba(20,60,60,.12)",
-    popupShadow: "inset 0 1px 0 rgba(255,255,255,.95), 0 24px 60px rgba(20,60,60,.22)",
+    popupShadow:
+      "inset 0 1px 0 rgba(255,255,255,.95), 0 24px 60px rgba(20,60,60,.22)",
     dim: "rgba(10, 30, 30, 0.18)",
   },
 };
 const glassOf = (t) => (t.argus?.glass ? GLASS[t.palette.mode] : null);
-const blur = (px) => ({ backdropFilter: `blur(${px}px) saturate(165%)`, WebkitBackdropFilter: `blur(${px}px) saturate(165%)` });
+const blur = (px) => ({
+  backdropFilter: `blur(${px}px) saturate(165%)`,
+  WebkitBackdropFilter: `blur(${px}px) saturate(165%)`,
+});
 
 // A frosted surface as sx (empty when the glass look is off).
 // kind: "panel" (page boxes) | "popup" (pop-ups, menus, the chat)
@@ -196,10 +203,12 @@ export const glassSurface = (theme, kind = "panel") => {
 // Use instead of backgroundColor: colors.primary[400] for a page box ("panel"):
 // the normal panel colour, or frosted glass when the glass look is on.
 export const PANEL = {
-  backgroundColor: (t) => (glassOf(t) ? glassOf(t).panel : tokens(t.palette.mode).primary[400]),
+  backgroundColor: (t) =>
+    glassOf(t) ? glassOf(t).panel : tokens(t.palette.mode).primary[400],
   backgroundImage: (t) => glassOf(t)?.sheen,
   backdropFilter: (t) => (glassOf(t) ? "blur(16px) saturate(165%)" : undefined),
-  WebkitBackdropFilter: (t) => (glassOf(t) ? "blur(16px) saturate(165%)" : undefined),
+  WebkitBackdropFilter: (t) =>
+    glassOf(t) ? "blur(16px) saturate(165%)" : undefined,
   border: (t) => (glassOf(t) ? `1px solid ${glassOf(t).edge}` : undefined),
   boxShadow: (t) => glassOf(t)?.shadow,
   borderRadius: (t) => (glassOf(t) ? "14px" : "4px"),
@@ -275,7 +284,16 @@ export const themeSettings = (mode, { glass = false } = {}) => {
       MuiButton: {
         defaultProps: { color: "secondary" },
         styleOverrides: {
-          ...(g ? { contained: { borderRadius: 12, boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px rgba(47,156,144,.28)" }, outlined: { borderRadius: 12 } } : {}),
+          ...(g
+            ? {
+                contained: {
+                  borderRadius: 12,
+                  boxShadow:
+                    "inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px rgba(47,156,144,.28)",
+                },
+                outlined: { borderRadius: 12 },
+              }
+            : {}),
           root: {
             variants: [
               {
@@ -284,16 +302,31 @@ export const themeSettings = (mode, { glass = false } = {}) => {
                 style: {
                   color: mode === "dark" ? BRAND.accentText : "#1c6f68",
                   fontWeight: 700,
-                  backgroundColor: alpha(mode === "dark" ? BRAND.accentText : "#1c6f68", 0.12),
+                  backgroundColor: alpha(
+                    mode === "dark" ? BRAND.accentText : "#1c6f68",
+                    0.12,
+                  ),
                   borderRadius: 10,
                   paddingLeft: 12,
                   paddingRight: 12,
-                  "&:hover": { backgroundColor: alpha(mode === "dark" ? BRAND.accentText : "#1c6f68", 0.22) },
+                  "&:hover": {
+                    backgroundColor: alpha(
+                      mode === "dark" ? BRAND.accentText : "#1c6f68",
+                      0.22,
+                    ),
+                  },
                 },
               },
               {
                 props: { variant: "outlined", color: "secondary" },
-                style: { color: mode === "dark" ? BRAND.accentText : "#1c6f68", borderColor: alpha(mode === "dark" ? BRAND.accentText : "#1c6f68", 0.6), fontWeight: 700 },
+                style: {
+                  color: mode === "dark" ? BRAND.accentText : "#1c6f68",
+                  borderColor: alpha(
+                    mode === "dark" ? BRAND.accentText : "#1c6f68",
+                    0.6,
+                  ),
+                  fontWeight: 700,
+                },
               },
             ],
           },
@@ -305,7 +338,10 @@ export const themeSettings = (mode, { glass = false } = {}) => {
       // phones (Android Chrome, iOS Safari) ignore background-attachment: fixed.
       MuiCssBaseline: {
         styleOverrides: {
-          html: { backgroundColor: mode === "dark" ? colors.primary[500] : g ? "#eef4f3" : "#fcfcfc" },
+          html: {
+            backgroundColor:
+              mode === "dark" ? colors.primary[500] : g ? "#eef4f3" : "#fcfcfc",
+          },
           ...(g
             ? {
                 body: {
@@ -328,7 +364,13 @@ export const themeSettings = (mode, { glass = false } = {}) => {
             // pop-ups: heavily frosted, rounder, the page behind slightly blurred
             MuiDialog: {
               styleOverrides: {
-                root: { "& .MuiBackdrop-root": { backgroundColor: g.dim, backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" } },
+                root: {
+                  "& .MuiBackdrop-root": {
+                    backgroundColor: g.dim,
+                    backdropFilter: "blur(6px)",
+                    WebkitBackdropFilter: "blur(6px)",
+                  },
+                },
                 paper: {
                   backgroundColor: g.popup,
                   backgroundImage: g.sheen,
@@ -337,7 +379,10 @@ export const themeSettings = (mode, { glass = false } = {}) => {
                   border: `1px solid ${g.edge}`,
                   borderRadius: 20,
                   boxShadow: g.popupShadow,
-                  "@media (max-width:600px)": { backdropFilter: "blur(18px) saturate(165%)", WebkitBackdropFilter: "blur(18px) saturate(165%)" },
+                  "@media (max-width:600px)": {
+                    backdropFilter: "blur(18px) saturate(165%)",
+                    WebkitBackdropFilter: "blur(18px) saturate(165%)",
+                  },
                 },
               },
             },
@@ -368,7 +413,9 @@ export const themeSettings = (mode, { glass = false } = {}) => {
                 },
               },
             },
-            MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 12 } } },
+            MuiOutlinedInput: {
+              styleOverrides: { root: { borderRadius: 12 } },
+            },
           }
         : {}),
     },
@@ -416,10 +463,13 @@ export const useMode = () => {
       toggleColorMode: () =>
         setMode((prev) => (prev === "light" ? "dark" : "light")),
     }),
-    []
+    [],
   );
 
   const { glass } = usePrefs();
-  const theme = useMemo(() => createTheme(themeSettings(mode, { glass })), [mode, glass]);
+  const theme = useMemo(
+    () => createTheme(themeSettings(mode, { glass })),
+    [mode, glass],
+  );
   return [theme, colorMode];
 };

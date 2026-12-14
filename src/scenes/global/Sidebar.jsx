@@ -58,10 +58,16 @@ const Item = ({ title, to, icon: Icon, collapsed, onNavigate, phone }) => {
           borderRadius: "14px",
           gap: 1.5,
           color: active ? (dark ? "#fff" : BRAND.accent2) : colors.grey[100],
-          background: active ? `linear-gradient(90deg, ${alpha(BRAND.accent, dark ? 0.42 : 0.22)}, ${alpha(BRAND.accent, 0.06)})` : "transparent",
-          boxShadow: active ? `inset 0 0 0 1px ${alpha(BRAND.accentText, 0.45)}, 0 6px 18px ${alpha(BRAND.accent, 0.25)}` : "none",
+          background: active
+            ? `linear-gradient(90deg, ${alpha(BRAND.accent, dark ? 0.42 : 0.22)}, ${alpha(BRAND.accent, 0.06)})`
+            : "transparent",
+          boxShadow: active
+            ? `inset 0 0 0 1px ${alpha(BRAND.accentText, 0.45)}, 0 6px 18px ${alpha(BRAND.accent, 0.25)}`
+            : "none",
           transition: "background .15s",
-          "&:hover, &:active": { background: active ? undefined : alpha(BRAND.accentText, 0.1) },
+          "&:hover, &:active": {
+            background: active ? undefined : alpha(BRAND.accentText, 0.1),
+          },
         }}
       >
         <Box
@@ -73,14 +79,33 @@ const Item = ({ title, to, icon: Icon, collapsed, onNavigate, phone }) => {
             placeItems: "center",
             flexShrink: 0,
             color: active ? "#fff" : BRAND.accentText,
-            background: active ? `linear-gradient(140deg, ${BRAND.logoFrom}, ${BRAND.logoTo})` : alpha(BRAND.accentText, dark ? 0.12 : 0.14),
-            boxShadow: active ? `0 0 14px ${alpha(BRAND.logoFrom, 0.55)}` : "none",
+            background: active
+              ? `linear-gradient(140deg, ${BRAND.logoFrom}, ${BRAND.logoTo})`
+              : alpha(BRAND.accentText, dark ? 0.12 : 0.14),
+            boxShadow: active
+              ? `0 0 14px ${alpha(BRAND.logoFrom, 0.55)}`
+              : "none",
           }}
         >
           <Icon fontSize="small" />
         </Box>
-        <ListItemText primary={title} slotProps={{ primary: { sx: { fontWeight: active ? 700 : 500, fontSize: 16 } } }} />
-        {active && <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: BRAND.accentText, boxShadow: `0 0 10px ${BRAND.accentText}` }} />}
+        <ListItemText
+          primary={title}
+          slotProps={{
+            primary: { sx: { fontWeight: active ? 700 : 500, fontSize: 16 } },
+          }}
+        />
+        {active && (
+          <Box
+            sx={{
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
+              bgcolor: BRAND.accentText,
+              boxShadow: `0 0 10px ${BRAND.accentText}`,
+            }}
+          />
+        )}
       </ListItemButton>
     );
   }
@@ -105,16 +130,37 @@ const Item = ({ title, to, icon: Icon, collapsed, onNavigate, phone }) => {
       >
         <Icon />
       </ListItemIcon>
-      {!collapsed && <ListItemText primary={title} slotProps={{ primary: { sx: { fontSize: { md: 14, lg: undefined }, lineHeight: 1.3 } } }} />}
+      {!collapsed && (
+        <ListItemText
+          primary={title}
+          slotProps={{
+            primary: {
+              sx: { fontSize: { md: 14, lg: undefined }, lineHeight: 1.3 },
+            },
+          }}
+        />
+      )}
     </ListItemButton>
   );
 };
 
 // A group heading. Click it to fold the group away; the chevron shows which way.
-const SectionTitle = ({ children, collapsed, phone, open, onToggle, count }) => {
+const SectionTitle = ({
+  children,
+  collapsed,
+  phone,
+  open,
+  onToggle,
+  count,
+}) => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
-  if (collapsed) return <Divider sx={{ mx: 2, my: 1, borderColor: alpha(colors.grey[300], 0.25) }} />;
+  if (collapsed)
+    return (
+      <Divider
+        sx={{ mx: 2, my: 1, borderColor: alpha(colors.grey[300], 0.25) }}
+      />
+    );
   return (
     <ButtonBase
       onClick={onToggle}
@@ -133,16 +179,43 @@ const SectionTitle = ({ children, collapsed, phone, open, onToggle, count }) => 
     >
       <Typography
         variant={phone ? undefined : "h6"}
-        sx={phone ? { fontSize: 11, fontWeight: 800, letterSpacing: ".16em", textTransform: "uppercase", color: "inherit" } : { color: "inherit" }}
+        sx={
+          phone
+            ? {
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: ".16em",
+                textTransform: "uppercase",
+                color: "inherit",
+              }
+            : { color: "inherit" }
+        }
       >
         {children}
       </Typography>
       {!open && (
-        <Typography component="span" sx={{ fontSize: 11, fontWeight: 700, px: 0.75, borderRadius: "8px", bgcolor: alpha(BRAND.accentText, 0.14), color: BRAND.accentText }}>
+        <Typography
+          component="span"
+          sx={{
+            fontSize: 11,
+            fontWeight: 700,
+            px: 0.75,
+            borderRadius: "8px",
+            bgcolor: alpha(BRAND.accentText, 0.14),
+            color: BRAND.accentText,
+          }}
+        >
           {count}
         </Typography>
       )}
-      <ExpandMoreIcon sx={{ ml: "auto", fontSize: 18, transition: "transform .2s", transform: open ? "none" : "rotate(-90deg)" }} />
+      <ExpandMoreIcon
+        sx={{
+          ml: "auto",
+          fontSize: 18,
+          transition: "transform .2s",
+          transform: open ? "none" : "rotate(-90deg)",
+        }}
+      />
     </ButtonBase>
   );
 };
@@ -168,7 +241,9 @@ export const NavList = ({ collapsed = false, onNavigate, phone = false }) => {
   const [folded, setFolded] = useState(readFolded);
   const toggle = (title) =>
     setFolded((prev) => {
-      const next = prev.includes(title) ? prev.filter((t) => t !== title) : [...prev, title];
+      const next = prev.includes(title)
+        ? prev.filter((t) => t !== title)
+        : [...prev, title];
       try {
         localStorage.setItem(FOLD_KEY, JSON.stringify(next));
       } catch {
@@ -178,9 +253,15 @@ export const NavList = ({ collapsed = false, onNavigate, phone = false }) => {
     });
   let shown = 0;
   return (
-    <List component="nav" disablePadding sx={{ pl: collapsed || phone ? 0 : { md: 0, lg: "10%" }, pb: 2 }}>
+    <List
+      component="nav"
+      disablePadding
+      sx={{ pl: collapsed || phone ? 0 : { md: 0, lg: "10%" }, pb: 2 }}
+    >
       {navSections.map((section, index) => {
-        const items = section.items.filter((item) => canOpen(user, item.key, features));
+        const items = section.items.filter((item) =>
+          canOpen(user, item.key, features),
+        );
         if (items.length === 0) return null;
         // the group holding the page you're on never folds; the icon-only sidebar shows everything
         const current = items.some((item) => item.to === pathname);
@@ -248,7 +329,13 @@ const Sidebar = () => {
         backgroundColor: colors.primary[400],
         // glass look: frosted, with a light edge on the right only
         ...(theme.argus?.glass
-          ? { ...glassSurface(theme, "panel"), borderRadius: 0, border: "none", borderRight: glassSurface(theme, "panel").border, boxShadow: "none" }
+          ? {
+              ...glassSurface(theme, "panel"),
+              borderRadius: 0,
+              border: "none",
+              borderRight: glassSurface(theme, "panel").border,
+              boxShadow: "none",
+            }
           : {}),
         transition: theme.transitions.create("width", {
           duration: theme.transitions.duration.shorter,
@@ -268,7 +355,12 @@ const Sidebar = () => {
         }}
       >
         {!isCollapsed && (
-          <ArgusBrand size="sm" node={node?.key} color={colors.grey[100]} captionColor={colors.greenAccent[500]} />
+          <ArgusBrand
+            size="sm"
+            node={node?.key}
+            color={colors.grey[100]}
+            captionColor={colors.greenAccent[500]}
+          />
         )}
         <IconButton
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -280,15 +372,40 @@ const Sidebar = () => {
 
       {/* LOGGED IN COMMANDER */}
       {!isCollapsed && short && (
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mx: "16px", mb: "8px", p: "8px 10px", borderRadius: "12px", bgcolor: alpha(colors.grey[100], 0.05) }}>
-          <Avatar sx={{ width: 40, height: 40, fontSize: 16, bgcolor: colors.blueAccent[600], color: colors.grey[100] }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1.5,
+            mx: "16px",
+            mb: "8px",
+            p: "8px 10px",
+            borderRadius: "12px",
+            bgcolor: alpha(colors.grey[100], 0.05),
+          }}
+        >
+          <Avatar
+            sx={{
+              width: 40,
+              height: 40,
+              fontSize: 16,
+              bgcolor: colors.blueAccent[600],
+              color: colors.grey[100],
+            }}
+          >
             {initials(user.name)}
           </Avatar>
           <Box sx={{ minWidth: 0 }}>
-            <Typography noWrap sx={{ color: colors.grey[100], fontWeight: 700, fontSize: 15 }}>
+            <Typography
+              noWrap
+              sx={{ color: colors.grey[100], fontWeight: 700, fontSize: 15 }}
+            >
               {user.name}
             </Typography>
-            <Typography noWrap sx={{ color: colors.greenAccent[500], fontSize: 12.5 }}>
+            <Typography
+              noWrap
+              sx={{ color: colors.greenAccent[500], fontSize: 12.5 }}
+            >
               {user.roleLabel}
             </Typography>
           </Box>
@@ -312,7 +429,11 @@ const Sidebar = () => {
           <Box sx={{ textAlign: "center" }}>
             <Typography
               variant="h2"
-              sx={{ color: colors.grey[100], fontWeight: "bold", m: "10px 0 0 0" }}
+              sx={{
+                color: colors.grey[100],
+                fontWeight: "bold",
+                m: "10px 0 0 0",
+              }}
             >
               {user.name}
             </Typography>

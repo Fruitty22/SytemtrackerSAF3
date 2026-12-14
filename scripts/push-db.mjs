@@ -12,7 +12,9 @@ import { supabaseStore, emptyDb } from "../server/store.js";
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) {
-  console.error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY first (Supabase -> Project Settings -> API).");
+  console.error(
+    "Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY first (Supabase -> Project Settings -> API).",
+  );
   process.exit(1);
 }
 const dir = path.resolve("server/data");
@@ -32,12 +34,18 @@ const store = supabaseStore({ url, key });
 const { data, version } = await store.load();
 const hasData = data.users.length > 0 || data.vehicles.length > 0;
 if (hasData && !process.argv.includes("--force")) {
-  console.error(`The cloud database already has ${data.users.length} account(s) and ${data.vehicles.length} vehicle(s). Add --force to replace them.`);
+  console.error(
+    `The cloud database already has ${data.users.length} account(s) and ${data.vehicles.length} vehicle(s). Add --force to replace them.`,
+  );
   process.exit(1);
 }
 local.sessions = []; // everyone logs in again on the new site
 if (!(await store.save(local, version))) {
-  console.error("Someone saved to the cloud database at the same moment - run it again.");
+  console.error(
+    "Someone saved to the cloud database at the same moment - run it again.",
+  );
   process.exit(1);
 }
-console.log(`Done: ${local.users.length} account(s), ${local.vehicles.length} vehicle(s), ${local.events?.length ?? 0} booking(s) copied to Supabase.`);
+console.log(
+  `Done: ${local.users.length} account(s), ${local.vehicles.length} vehicle(s), ${local.events?.length ?? 0} booking(s) copied to Supabase.`,
+);

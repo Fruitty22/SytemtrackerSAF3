@@ -27,7 +27,11 @@ export default function PageTip({ id, children }) {
       icon={<LightbulbOutlinedIcon fontSize="small" />}
       severity="info"
       variant="outlined"
-      sx={{ alignItems: "center", py: 0.25, "& .MuiAlert-message": { fontSize: 14 } }}
+      sx={{
+        alignItems: "center",
+        py: 0.25,
+        "& .MuiAlert-message": { fontSize: 14 },
+      }}
       action={
         <Button size="small" color="inherit" onClick={close}>
           Got it

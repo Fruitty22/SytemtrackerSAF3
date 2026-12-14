@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Typography,
+} from "@mui/material";
 import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
 import { useVehicles } from "../data/VehiclesContext";
 import { keyCategory, keyCategoryForEvent } from "../../shared/keys.js";
@@ -14,11 +23,25 @@ const pressName = (s) => s.press.replace("KHATIB ", "");
 // It always says which key press (box) and slot the key is in.
 // Yes -> save + record the keys; Not yet -> save, the key stays as it is; Cancel -> nothing is saved.
 export default function KeyGuard() {
-  const { keys, vehicles, setSaveGuard, setBulkGuard, setEventGuard, deployPreview, moveKey } = useVehicles();
+  const {
+    keys,
+    vehicles,
+    setSaveGuard,
+    setBulkGuard,
+    setEventGuard,
+    deployPreview,
+    moveKey,
+  } = useVehicles();
   const [ask, setAsk] = useState(null);
   const slots = useMemo(() => slotIndex(keys.presses), [keys.presses]);
   const live = useRef({});
-  live.current = { slots: keys.enabled ? slots : new Map(), state: keys.state, deployPreview, vehicles, moveKey };
+  live.current = {
+    slots: keys.enabled ? slots : new Map(),
+    state: keys.state,
+    deployPreview,
+    vehicles,
+    moveKey,
+  };
   const prompt = (q) => new Promise((resolve) => setAsk({ ...q, resolve }));
 
   useEffect(() => {
@@ -36,9 +59,11 @@ export default function KeyGuard() {
       const rec = state?.[before.mid];
       const recorded = rec?.state ?? "in";
       // the key press already shows the key where it should be: nothing to ask
-      if (recorded === to && (to === "in" || rec?.category === next.category)) return null;
+      if (recorded === to && (to === "in" || rec?.category === next.category))
+        return null;
       // out on a DETAIL and the status says "in": the detail carries on, nothing to ask
-      if (recorded === "out" && to === "in" && rec?.category === "DETAIL") return null;
+      if (recorded === "out" && to === "in" && rec?.category === "DETAIL")
+        return null;
       const record = (saved) =>
         live.current.moveKey({
           mid: before.mid,
@@ -55,7 +80,13 @@ export default function KeyGuard() {
         to,
         category: next.category,
         remarks: patch.remarks ?? before.remarks ?? next.reason,
-        item: { mid: before.mid, type: before.type, slot, to, category: next.category },
+        item: {
+          mid: before.mid,
+          type: before.type,
+          slot,
+          to,
+          category: next.category,
+        },
       };
     };
 
@@ -64,7 +95,13 @@ export default function KeyGuard() {
       const p = plan(before, patch);
       if (!p) return null;
       if (!p.item) return { after: p.record };
-      const answer = await prompt({ kind: "status", to: p.to, items: [p.item], category: p.category, remarks: p.remarks });
+      const answer = await prompt({
+        kind: "status",
+        to: p.to,
+        items: [p.item],
+        category: p.category,
+        remarks: p.remarks,
+      });
       setAsk(null);
       if (answer === "cancel") return "cancel";
       return answer === "yes" ? { after: p.record } : null;
@@ -72,7 +109,9 @@ export default function KeyGuard() {
 
     // ---- several vehicles at once (mass block / unblock): ONE question for all their keys
     setBulkGuard(async (befores, patch) => {
-      const plans = befores.map((b) => ({ mid: b.mid, p: plan(b, patch) })).filter((x) => x.p);
+      const plans = befores
+        .map((b) => ({ mid: b.mid, p: plan(b, patch) }))
+        .filter((x) => x.p);
       if (!plans.length) return null;
       const silent = plans.filter((x) => !x.p.item);
       const asked = plans.filter((x) => x.p.item);
@@ -92,7 +131,8 @@ export default function KeyGuard() {
       if (!run.length) return null;
       return {
         after: async (saved) => {
-          for (const x of run) await x.p.record(saved.find((v) => v.mid === x.mid));
+          for (const x of run)
+            await x.p.record(saved.find((v) => v.mid === x.mid));
         },
       };
     });
@@ -105,11 +145,25 @@ export default function KeyGuard() {
       const items = (input.vehicleIds ?? [])
         .map((id) => all.find((v) => v.id === id))
         .filter(Boolean)
-        .map((v) => ({ mid: v.mid, type: v.type, remarks: v.remarks, slot: index.get(v.mid), key: state?.[v.mid]?.state ?? "in" }))
+        .map((v) => ({
+          mid: v.mid,
+          type: v.type,
+          remarks: v.remarks,
+          slot: index.get(v.mid),
+          key: state?.[v.mid]?.state ?? "in",
+        }))
         .filter((x) => x.slot && x.key === "in");
       if (!items.length) return null;
       const what = input.tasking || input.title || category;
-      const answer = await prompt({ kind: "indent", to: "out", items, category, title: what, start: input.start, end: input.end || input.start });
+      const answer = await prompt({
+        kind: "indent",
+        to: "out",
+        items,
+        category,
+        title: what,
+        start: input.start,
+        end: input.end || input.start,
+      });
       setAsk(null);
       if (answer === "cancel") return "cancel";
       if (answer !== "yes") return null;
@@ -152,36 +206,72 @@ export default function KeyGuard() {
         <Typography sx={{ mb: 2 }}>
           {ask.kind === "bulk" ? (
             <>
-              The status of {many ? `${ask.items.length} vehicles` : ask.items[0].mid} is changing. Move {many ? "their keys" : "its key"} in the
-              key press as shown below?
+              The status of{" "}
+              {many ? `${ask.items.length} vehicles` : ask.items[0].mid} is
+              changing. Move {many ? "their keys" : "its key"} in the key press
+              as shown below?
             </>
           ) : ask.kind === "indent" ? (
             <>
-              {many ? `${ask.items.length} vehicles are` : `${ask.items[0].mid} is`} being indented for <b>{ask.category}</b>
-              {ask.start ? ` (${ask.start}${ask.end !== ask.start ? ` to ${ask.end}` : ""})` : ""}. Take {many ? "their keys" : "its key"} <b>OUT</b> of
-              the key press from:
+              {many
+                ? `${ask.items.length} vehicles are`
+                : `${ask.items[0].mid} is`}{" "}
+              being indented for <b>{ask.category}</b>
+              {ask.start
+                ? ` (${ask.start}${ask.end !== ask.start ? ` to ${ask.end}` : ""})`
+                : ""}
+              . Take {many ? "their keys" : "its key"} <b>OUT</b> of the key
+              press from:
             </>
           ) : out ? (
             <>
-              {ask.items[0].mid} is going out on <b>{ask.category}</b>. Has its key been taken <b>OUT</b> of the key press? Take it from:
+              {ask.items[0].mid} is going out on <b>{ask.category}</b>. Has its
+              key been taken <b>OUT</b> of the key press? Take it from:
             </>
           ) : (
             <>
-              {ask.items[0].mid} is back. Is its key <b>IN</b> the key press? It goes back to:
+              {ask.items[0].mid} is back. Is its key <b>IN</b> the key press? It
+              goes back to:
             </>
           )}
         </Typography>
-        <Box sx={{ display: "grid", gap: 1, maxHeight: 320, overflowY: "auto" }}>
+        <Box
+          sx={{ display: "grid", gap: 1, maxHeight: 320, overflowY: "auto" }}
+        >
           {ask.items.map((x) => (
             <Box
               key={x.mid}
-              sx={{ p: 1.25, borderRadius: 2, border: 1, borderColor: "divider", display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}
+              sx={{
+                p: 1.25,
+                borderRadius: 2,
+                border: 1,
+                borderColor: "divider",
+                display: "flex",
+                alignItems: "center",
+                gap: 1.5,
+                flexWrap: "wrap",
+              }}
             >
-              <Box sx={{ px: 1.25, py: 0.75, borderRadius: 1.5, bgcolor: "secondary.main", color: "secondary.contrastText", textAlign: "center", minWidth: 96 }}>
-                <Typography variant="caption" sx={{ display: "block", fontWeight: 700, lineHeight: 1.2 }}>
+              <Box
+                sx={{
+                  px: 1.25,
+                  py: 0.75,
+                  borderRadius: 1.5,
+                  bgcolor: "secondary.main",
+                  color: "secondary.contrastText",
+                  textAlign: "center",
+                  minWidth: 96,
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  sx={{ display: "block", fontWeight: 700, lineHeight: 1.2 }}
+                >
                   {pressName(x.slot)}
                 </Typography>
-                <Typography sx={{ fontWeight: 800, lineHeight: 1.2 }}>Slot {x.slot.slot}</Typography>
+                <Typography sx={{ fontWeight: 800, lineHeight: 1.2 }}>
+                  Slot {x.slot.slot}
+                </Typography>
               </Box>
               <Box sx={{ flex: 1, minWidth: 140 }}>
                 <Typography sx={{ fontWeight: 800 }}>{x.mid}</Typography>
@@ -194,11 +284,20 @@ export default function KeyGuard() {
                 <Chip
                   size="small"
                   label={x.to === "out" ? `OUT · ${x.category}` : "IN"}
-                  color={x.to === "out" ? CATEGORY_COLOR[x.category] : "success"}
+                  color={
+                    x.to === "out" ? CATEGORY_COLOR[x.category] : "success"
+                  }
                   variant={x.to === "out" ? "filled" : "outlined"}
                 />
               ) : (
-                out && ask.category && <Chip size="small" label={ask.category} color={CATEGORY_COLOR[ask.category]} />
+                out &&
+                ask.category && (
+                  <Chip
+                    size="small"
+                    label={ask.category}
+                    color={CATEGORY_COLOR[ask.category]}
+                  />
+                )
               )}
             </Box>
           ))}
@@ -213,10 +312,21 @@ export default function KeyGuard() {
         <Button onClick={() => ask.resolve("cancel")} color="inherit">
           Cancel
         </Button>
-        <Button onClick={() => ask.resolve("no")} color="warning" variant="outlined">
-          {ask.kind === "indent" ? "Not yet - save the indent" : "Not yet - save anyway"}
+        <Button
+          onClick={() => ask.resolve("no")}
+          color="warning"
+          variant="outlined"
+        >
+          {ask.kind === "indent"
+            ? "Not yet - save the indent"
+            : "Not yet - save anyway"}
         </Button>
-        <Button onClick={() => ask.resolve("yes")} color="secondary" variant="contained" autoFocus>
+        <Button
+          onClick={() => ask.resolve("yes")}
+          color="secondary"
+          variant="contained"
+          autoFocus
+        >
           {ask.kind === "indent"
             ? `Yes, key${many ? "s" : ""} out`
             : ask.kind === "bulk"

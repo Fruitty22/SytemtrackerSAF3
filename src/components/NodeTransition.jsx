@@ -34,24 +34,38 @@ const NodeTransition = ({ transition }) => {
         zIndex: 3000,
         display: "grid",
         placeItems: "center",
-        background:
-          `radial-gradient(ellipse at 50% 40%, ${BRAND.glow} 0%, ${BRAND.bg} 55%, ${BRAND.deep} 100%)`,
+        background: `radial-gradient(ellipse at 50% 40%, ${BRAND.glow} 0%, ${BRAND.bg} 55%, ${BRAND.deep} 100%)`,
         animation: `${leaving ? fadeOut : fadeIn} ${leaving ? 0.48 : 0.38}s ease both`,
-        "@media (prefers-reduced-motion: reduce)": { animation: "none", "& *": { animation: "none !important" } },
+        "@media (prefers-reduced-motion: reduce)": {
+          animation: "none",
+          "& *": { animation: "none !important" },
+        },
       }}
     >
-      <Box sx={{ textAlign: "center", animation: leaving ? `${growAway} .48s ease both` : `${rise} .5s cubic-bezier(.2,1.2,.4,1) both` }}>
+      <Box
+        sx={{
+          textAlign: "center",
+          animation: leaving
+            ? `${growAway} .48s ease both`
+            : `${rise} .5s cubic-bezier(.2,1.2,.4,1) both`,
+        }}
+      >
         <Box sx={{ position: "relative", width: 132, height: 132, mx: "auto" }}>
           <Box
             sx={{
               position: "absolute",
               inset: -24,
               borderRadius: "50%",
-              background: "radial-gradient(circle, rgba(126,240,207,.35) 0%, transparent 65%)",
+              background:
+                "radial-gradient(circle, rgba(126,240,207,.35) 0%, transparent 65%)",
               animation: `${halo} 1.6s ease-in-out infinite`,
             }}
           />
-          <ArgusMark node={to || undefined} size={132} sx={{ position: "relative" }} />
+          <ArgusMark
+            node={to || undefined}
+            size={132}
+            sx={{ position: "relative" }}
+          />
         </Box>
         <Typography
           sx={{
@@ -66,11 +80,28 @@ const NodeTransition = ({ transition }) => {
           {name ? "ENTERING" : "BACK TO"}
         </Typography>
         <Typography
-          sx={{ fontFamily: "Rajdhani, sans-serif", fontWeight: 700, letterSpacing: ".16em", fontSize: 30, color: "#fff", lineHeight: 1.1 }}
+          sx={{
+            fontFamily: "Rajdhani, sans-serif",
+            fontWeight: 700,
+            letterSpacing: ".16em",
+            fontSize: 30,
+            color: "#fff",
+            lineHeight: 1.1,
+          }}
         >
           {name ?? "ALL NODES"}
         </Typography>
-        <Box sx={{ mt: 2, mx: "auto", width: 140, height: 3, borderRadius: 2, background: "rgba(255,255,255,.12)", overflow: "hidden" }}>
+        <Box
+          sx={{
+            mt: 2,
+            mx: "auto",
+            width: 140,
+            height: 3,
+            borderRadius: 2,
+            background: "rgba(255,255,255,.12)",
+            overflow: "hidden",
+          }}
+        >
           <Box
             sx={{
               height: "100%",

@@ -11,12 +11,12 @@ createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
       <PrefsProvider>
-      <AuthProvider>
-        <VehiclesProvider>
-          <App />
-        </VehiclesProvider>
-      </AuthProvider>
+        <AuthProvider>
+          <VehiclesProvider>
+            <App />
+          </VehiclesProvider>
+        </AuthProvider>
       </PrefsProvider>
     </BrowserRouter>
-  </StrictMode>
+  </StrictMode>,
 );

@@ -30,21 +30,21 @@ only need one terminal. There is nothing else to install.
 
 ## What's in it
 
-| Page | What you can do |
-| --- | --- |
-| **Manage Vehicles** | Summary counts (AVAILABLE, DEPLOYED, UNAVAILABLE, blocked, items N), the full vehicle table, filters incl. **Reason** (e.g. `AIRCON (N)`, `TASKING: DETAIL`, any TASKING), **Add / Edit / Delete**, tick + **Assign to**, **Import from Excel** (admin), **Export to Excel** |
-| **Manage Vehicles → View: Calendar** | Bookings on a calendar (Month / Week / List). Drag across days to book tasking, servicing, maintenance or a reminder for vehicles; click to edit; drag to move. Every day shows how many vehicles are free |
-| **Serviceable Vehicle** | Read-only availability overview: filters (MID, status, reason, type, blocked) and a table. Click a vehicle to see why |
-| **Tasking** (everyone) | Vehicles on tasking grouped by the TASKING value (count, types, MIDs), and a "Not available because" table of every reason. Admin can pick a commander |
-| **Edit Maintenance Level** | Tick items (AVI SLIP, MLC, TYRES...), choose **Y** or **N**, apply. Clear one item or all. Items ignored for the vehicle's type are marked |
-| **Edit Blocked Vehicles** | Tick fields, pick a value from the drop-down, apply. Clear to unblock. Each field has a switch to count / ignore it for **this vehicle only** |
-| **Fleet Commander Dashboard** (everyone) | Your OWN fleet: available / **deployed** / **on tasking** / unavailable totals, readiness, tasking groups, per-type table, not available (and why), blocked fields, items N |
-| **NC Dashboard** (admin) | The same dashboard for the whole fleet; switch to any commander or Unassigned |
-| **Accounts** (admin) | Add, edit, reset password, change role, link worksheets, delete (and move their vehicles). Deleted accounts can be restored |
-| **Manage Criteria** (admin, under Pages) | Like the workbook's CriteriaConfig sheet: every column that counts, as Maintenance (Y/N), Blocked (free text) or Not a criteria. Reclassify, remove, add, reset |
+| Page                                                      | What you can do                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Manage Vehicles**                                       | Summary counts (AVAILABLE, DEPLOYED, UNAVAILABLE, blocked, items N), the full vehicle table, filters incl. **Reason** (e.g. `AIRCON (N)`, `TASKING: DETAIL`, any TASKING), **Add / Edit / Delete**, tick + **Assign to**, **Import from Excel** (admin), **Export to Excel**                                                                  |
+| **Manage Vehicles → View: Calendar**                      | Bookings on a calendar (Month / Week / List). Drag across days to book tasking, servicing, maintenance or a reminder for vehicles; click to edit; drag to move. Every day shows how many vehicles are free                                                                                                                                    |
+| **Serviceable Vehicle**                                   | Read-only availability overview: filters (MID, status, reason, type, blocked) and a table. Click a vehicle to see why                                                                                                                                                                                                                         |
+| **Tasking** (everyone)                                    | Vehicles on tasking grouped by the TASKING value (count, types, MIDs), and a "Not available because" table of every reason. Admin can pick a commander                                                                                                                                                                                        |
+| **Edit Maintenance Level**                                | Tick items (AVI SLIP, MLC, TYRES...), choose **Y** or **N**, apply. Clear one item or all. Items ignored for the vehicle's type are marked                                                                                                                                                                                                    |
+| **Edit Blocked Vehicles**                                 | Tick fields, pick a value from the drop-down, apply. Clear to unblock. Each field has a switch to count / ignore it for **this vehicle only**                                                                                                                                                                                                 |
+| **Fleet Commander Dashboard** (everyone)                  | Your OWN fleet: available / **deployed** / **on tasking** / unavailable totals, readiness, tasking groups, per-type table, not available (and why), blocked fields, items N                                                                                                                                                                   |
+| **NC Dashboard** (admin)                                  | The same dashboard for the whole fleet; switch to any commander or Unassigned                                                                                                                                                                                                                                                                 |
+| **Accounts** (admin)                                      | Add, edit, reset password, change role, link worksheets, delete (and move their vehicles). Deleted accounts can be restored                                                                                                                                                                                                                   |
+| **Manage Criteria** (admin, under Pages)                  | Like the workbook's CriteriaConfig sheet: every column that counts, as Maintenance (Y/N), Blocked (free text) or Not a criteria. Reclassify, remove, add, reset                                                                                                                                                                               |
 | **Fleet assistant** (everyone, robot button bottom right) | Free. Ask how to use any page, ask about your vehicles, or ask for a change ("set 21714 aircon N", "book 21714 for tasking XCA tomorrow"). Changes come back as cards and are only saved when you press **Confirm**. Built-in rules by default (nothing leaves the app); add a free `GROQ_API_KEY` for free-form questions (DEPLOY.md step 5) |
-| **Manage Disregards** (everyone, under Pages) | Like the Excel "Special Disregards Criterias" form: pick a vehicle type, tick the criteria to **IGNORE**, Save. Shows who changed it last |
-| Hide / Unhide Sheets, Next Day (admin) | Still placeholders |
+| **Manage Disregards** (everyone, under Pages)             | Like the Excel "Special Disregards Criterias" form: pick a vehicle type, tick the criteria to **IGNORE**, Save. Shows who changed it last                                                                                                                                                                                                     |
+| Hide / Unhide Sheets, Next Day (admin)                    | Still placeholders                                                                                                                                                                                                                                                                                                                            |
 
 ### How AVA / NOT AVA is worked out
 
@@ -128,7 +128,7 @@ The sheets aren't all filled in the same way, so the import standardises them
   1. the words ("VOR", "Deployable", "YES", "NO", "WORKSHOP", "Maintainence"...)
   2. the cell colour (green / blue = deployable, red / orange / pink = not)
   3. VOR- DATE IN filled in, or the MID cell coloured cyan, or Remarks "VOR".
-  The VOR dates go into the vehicle's status remark. "Loaned out" goes into TLOAN.
+     The VOR dates go into the vehicle's status remark. "Loaned out" goes into TLOAN.
 - **N / NO / NIL / NA / N/A / -** in TASKING, SELF DRIVE, TLOAN, OVERSEAS, ICT,
   STANDBY or WORKSHOP mean "no" and never count.
 - **Y/N items**: Good / NEW = Y, NA / N/A / NIL / X = not applicable,
@@ -219,12 +219,12 @@ While a booking is on (start date to end date, whole days), its vehicles
 change status automatically everywhere in the app, and go back by themselves
 when it ends:
 
-| Kind | Status while it's on | Reason shown |
-| --- | --- | --- |
-| Tasking | DEPLOYED | `TASKING: <tasking value>` (counts on the Tasking page) |
-| Servicing | UNAVAILABLE | `SERVICING: <title>` |
-| Maintenance | UNAVAILABLE | `MAINTENANCE: <title>` |
-| Other / reminder | no change | - |
+| Kind             | Status while it's on | Reason shown                                            |
+| ---------------- | -------------------- | ------------------------------------------------------- |
+| Tasking          | DEPLOYED             | `TASKING: <tasking value>` (counts on the Tasking page) |
+| Servicing        | UNAVAILABLE          | `SERVICING: <title>`                                    |
+| Maintenance      | UNAVAILABLE          | `MAINTENANCE: <title>`                                  |
+| Other / reminder | no change            | -                                                       |
 
 The kinds, their colours and effects are `SCHEDULE_KINDS` in `shared/config.js`.
 Bookings are saved in `db.json` (`events`). Commanders see and change bookings
@@ -265,23 +265,23 @@ Linux, or `$env:PORT=8080; npm start` in PowerShell.
 
 ## Where things live
 
-| To change... | Edit |
-| --- | --- |
-| Lists (fields, levels, statuses, types) | `shared/config.js` |
-| Sidebar menu, routes, who can open which page | `src/navigation.js` |
-| Which pages are real vs "not built yet" | `pages` in `src/App.jsx` |
-| The API (accounts, vehicles, rules) | `server/api.js` |
-| Where the database is kept (file / Supabase) | `server/store.js` |
-| The assistant: AI services and tools / built-in rules / what it knows about the pages | `server/assistant.js` / `server/assistant-builtin.js` / `server/assistant-guide.js` |
-| The chat window | `src/components/assistant/Assistant.jsx` |
-| Import: column matching, File Check, Scan Criteria | `shared/titles.js`, `src/utils/workbook.js`, `src/components/ImportDialog.jsx` |
-| Criteria list (CriteriaConfig) | `shared/criteria.js`, `src/scenes/criteria` |
-| Production server | `server/index.js` |
-| The three Pages screens | `src/scenes/serviceable`, `maintenance`, `blocked` |
-| Tasking page / tasking groups | `src/scenes/tasking`, `src/components/TaskingViews.jsx` |
-| Calendar | `src/components/calendar/` (`FleetCalendar.jsx`, `EventDialog.jsx`), dates logic in `shared/schedule.js` |
-| Phone menu | `src/scenes/global/Topbar.jsx` (uses `NavList` from `Sidebar.jsx`) |
-| The type / MID picker they share | `src/components/VehicleWorkspace.jsx` |
+| To change...                                                                          | Edit                                                                                                     |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Lists (fields, levels, statuses, types)                                               | `shared/config.js`                                                                                       |
+| Sidebar menu, routes, who can open which page                                         | `src/navigation.js`                                                                                      |
+| Which pages are real vs "not built yet"                                               | `pages` in `src/App.jsx`                                                                                 |
+| The API (accounts, vehicles, rules)                                                   | `server/api.js`                                                                                          |
+| Where the database is kept (file / Supabase)                                          | `server/store.js`                                                                                        |
+| The assistant: AI services and tools / built-in rules / what it knows about the pages | `server/assistant.js` / `server/assistant-builtin.js` / `server/assistant-guide.js`                      |
+| The chat window                                                                       | `src/components/assistant/Assistant.jsx`                                                                 |
+| Import: column matching, File Check, Scan Criteria                                    | `shared/titles.js`, `src/utils/workbook.js`, `src/components/ImportDialog.jsx`                           |
+| Criteria list (CriteriaConfig)                                                        | `shared/criteria.js`, `src/scenes/criteria`                                                              |
+| Production server                                                                     | `server/index.js`                                                                                        |
+| The three Pages screens                                                               | `src/scenes/serviceable`, `maintenance`, `blocked`                                                       |
+| Tasking page / tasking groups                                                         | `src/scenes/tasking`, `src/components/TaskingViews.jsx`                                                  |
+| Calendar                                                                              | `src/components/calendar/` (`FleetCalendar.jsx`, `EventDialog.jsx`), dates logic in `shared/schedule.js` |
+| Phone menu                                                                            | `src/scenes/global/Topbar.jsx` (uses `NavList` from `Sidebar.jsx`)                                       |
+| The type / MID picker they share                                                      | `src/components/VehicleWorkspace.jsx`                                                                    |
 
 ## Security notes
 

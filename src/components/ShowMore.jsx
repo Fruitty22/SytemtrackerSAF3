@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Box, Chip, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import {
+  Box,
+  Chip,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from "@mui/material";
 
 // "Show 5, then 5 more, then 5 more..." for long lists of MIDs or table rows.
 // step = how many to show at first and how many each "+ more" adds
@@ -27,12 +33,33 @@ export const ShowMoreButtons = ({ state, noun = "" }) => {
   return (
     <>
       {hidden > 0 && (
-        <Chip size="small" color="secondary" variant="outlined" clickable onClick={more} label={`+${next} more`} />
+        <Chip
+          size="small"
+          color="secondary"
+          variant="outlined"
+          clickable
+          onClick={more}
+          label={`+${next} more`}
+        />
       )}
       {hidden > next && (
-        <Chip size="small" variant="outlined" clickable onClick={all} label={`Show all (${hidden} left${noun})`} />
+        <Chip
+          size="small"
+          variant="outlined"
+          clickable
+          onClick={all}
+          label={`Show all (${hidden} left${noun})`}
+        />
       )}
-      {expanded && <Chip size="small" variant="outlined" clickable onClick={less} label="Show less" />}
+      {expanded && (
+        <Chip
+          size="small"
+          variant="outlined"
+          clickable
+          onClick={less}
+          label="Show less"
+        />
+      )}
     </>
   );
 };

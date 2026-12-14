@@ -15,8 +15,31 @@ export const nameWords = (value) =>
 
 // Ranks don't identify a person ("3SG" is in lots of names)
 export const RANKS = new Set([
-  "pte", "lcp", "cpl", "cfc", "3sg", "2sg", "1sg", "ssg", "msg", "3wo", "2wo", "1wo",
-  "mwo", "swo", "cwo", "me1", "me2", "me3", "me4", "2lt", "lta", "cpt", "maj", "ltc", "col",
+  "pte",
+  "lcp",
+  "cpl",
+  "cfc",
+  "3sg",
+  "2sg",
+  "1sg",
+  "ssg",
+  "msg",
+  "3wo",
+  "2wo",
+  "1wo",
+  "mwo",
+  "swo",
+  "cwo",
+  "me1",
+  "me2",
+  "me3",
+  "me4",
+  "2lt",
+  "lta",
+  "cpt",
+  "maj",
+  "ltc",
+  "col",
 ]);
 
 // Is this person's name in the sheet name? Ranks are ignored, so "3SG Jungwoo"
@@ -25,5 +48,7 @@ export const RANKS = new Set([
 export function nameInSheet(name, sheet) {
   const sheetWords = new Set(nameWords(sheet));
   const words = nameWords(name).filter((w) => !RANKS.has(w));
-  return words.some((w) => w.length >= 3) && words.every((w) => sheetWords.has(w));
+  return (
+    words.some((w) => w.length >= 3) && words.every((w) => sheetWords.has(w))
+  );
 }

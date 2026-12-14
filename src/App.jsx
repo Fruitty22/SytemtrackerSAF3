@@ -1,6 +1,11 @@
 import { Activity, useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router";
-import { Box, CircularProgress, CssBaseline, ThemeProvider } from "@mui/material";
+import {
+  Box,
+  CircularProgress,
+  CssBaseline,
+  ThemeProvider,
+} from "@mui/material";
 import { ColorModeContext, useMode } from "./theme";
 import { useAuth } from "./auth/AuthContext";
 import { useVehicles } from "./data/VehiclesContext";
@@ -70,7 +75,10 @@ const Pages = () => {
     if (!next) return undefined;
     const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
     const cancel = window.cancelIdleCallback ?? clearTimeout;
-    const id = idle(() => setBuilt((b) => (b.includes(next.key) ? b : [...b, next.key])), { timeout: 2000 });
+    const id = idle(
+      () => setBuilt((b) => (b.includes(next.key) ? b : [...b, next.key])),
+      { timeout: 2000 },
+    );
     return () => cancel(id);
   }, [next]);
 
@@ -78,7 +86,9 @@ const Pages = () => {
     // a page this account can't open, or an unknown address
     const known = navItems.find((item) => item.to === pathname);
     return known ? (
-      <RequireAccess access={known.key} features={features}>{null}</RequireAccess>
+      <RequireAccess access={known.key} features={features}>
+        {null}
+      </RequireAccess>
     ) : (
       <Navigate to="/" replace />
     );
@@ -87,8 +97,13 @@ const Pages = () => {
   return allowed
     .filter((item) => built.includes(item.key))
     .map((item) => (
-      <Activity key={item.key} mode={item.key === active.key ? "visible" : "hidden"}>
-        <RequireAccess access={item.key}>{pages[item.key] ?? <Placeholder title={item.title} />}</RequireAccess>
+      <Activity
+        key={item.key}
+        mode={item.key === active.key ? "visible" : "hidden"}
+      >
+        <RequireAccess access={item.key}>
+          {pages[item.key] ?? <Placeholder title={item.title} />}
+        </RequireAccess>
       </Activity>
     ));
 };
@@ -100,7 +115,14 @@ function App() {
   let content;
   if (checking) {
     content = (
-      <Box sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Box
+        sx={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
         <CircularProgress color="secondary" />
       </Box>
     );

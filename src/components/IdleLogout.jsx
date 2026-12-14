@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  LinearProgress,
+  Typography,
+} from "@mui/material";
 import TimerOutlinedIcon from "@mui/icons-material/TimerOutlined";
 import { useAuth } from "../auth/AuthContext";
 
@@ -59,7 +68,11 @@ export default function IdleLogout() {
     // real use only - the app's own background refresh doesn't count
     const active = (e) => {
       // while the warning shows, moving the mouse or scrolling doesn't cancel it
-      if (warningRef.current && (e.type === "mousemove" || e.type === "scroll" || e.type === "wheel")) return;
+      if (
+        warningRef.current &&
+        (e.type === "mousemove" || e.type === "scroll" || e.type === "wheel")
+      )
+        return;
       const now = Date.now();
       mine.current = now;
       if (now - lastWrite > 5000) {
@@ -69,20 +82,32 @@ export default function IdleLogout() {
       if (warningRef.current) setLeft(null);
     };
     const check = () => {
-      const idle = Date.now() - Math.max(mine.current, lastActive(mine.current));
+      const idle =
+        Date.now() - Math.max(mine.current, lastActive(mine.current));
       if (idle >= IDLE_MS) signOut();
       else if (idle >= IDLE_MS - WARN_MS) setLeft(IDLE_MS - idle);
       else if (warningRef.current) setLeft(null);
     };
-    const events = ["pointerdown", "keydown", "wheel", "touchstart", "scroll", "mousemove"];
-    events.forEach((ev) => window.addEventListener(ev, active, { passive: true, capture: true }));
+    const events = [
+      "pointerdown",
+      "keydown",
+      "wheel",
+      "touchstart",
+      "scroll",
+      "mousemove",
+    ];
+    events.forEach((ev) =>
+      window.addEventListener(ev, active, { passive: true, capture: true }),
+    );
     const onShow = () => !document.hidden && check();
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("focus", onShow);
     check(); // e.g. the app was reopened long after the last use
     const timer = setInterval(check, 1000);
     return () => {
-      events.forEach((ev) => window.removeEventListener(ev, active, { capture: true }));
+      events.forEach((ev) =>
+        window.removeEventListener(ev, active, { capture: true }),
+      );
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("focus", onShow);
       clearInterval(timer);
@@ -98,10 +123,20 @@ export default function IdleLogout() {
       </DialogTitle>
       <DialogContent>
         <Typography sx={{ mb: 2 }}>
-          You haven&rsquo;t used ARGUS for a while. For security you&rsquo;ll be logged out in <b>{secs} second{secs === 1 ? "" : "s"}</b>.
+          You haven&rsquo;t used ARGUS for a while. For security you&rsquo;ll be
+          logged out in{" "}
+          <b>
+            {secs} second{secs === 1 ? "" : "s"}
+          </b>
+          .
         </Typography>
         <Box>
-          <LinearProgress variant="determinate" value={(left / WARN_MS) * 100} color="warning" sx={{ height: 8, borderRadius: 4 }} />
+          <LinearProgress
+            variant="determinate"
+            value={(left / WARN_MS) * 100}
+            color="warning"
+            sx={{ height: 8, borderRadius: 4 }}
+          />
         </Box>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>

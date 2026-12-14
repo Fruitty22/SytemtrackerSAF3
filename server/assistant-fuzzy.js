@@ -7,23 +7,113 @@
 //   - a list of common English words is never corrected ("types" is not TYRES)
 //   - if two targets are equally close, nothing is guessed
 
-export const compact = (s) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+export const compact = (s) =>
+  String(s ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
 
 // words that are 1 typo away from a field or type name but mean something else
 const COMMON = new Set(
   [
-    "types", "type", "typed", "asking", "taking", "making", "baking", "tasting", "basking", "talking",
-    "status", "better", "letter", "batter", "bitter", "cleaner", "cleaners", "cleared", "clearness",
-    "stands", "standing", "stand", "tower", "power", "lower", "tours", "store", "stores", "story",
-    "system", "staff", "stuff", "crane", "crate", "craft", "steps", "stops", "shops", "workshops",
-    "canopies", "cushions", "covers", "seated", "battle", "cattle", "vehicle", "vehicles", "loans",
-    "overseer", "overseen", "standby", "tyred", "tires", "tyres", "today", "total", "totals", "those",
-    "these", "there", "where", "which", "while", "would", "could", "should", "about", "after",
-    "again", "every", "all", "list", "show", "count", "counts", "counted", "ignore", "ignored",
-    "disregard", "criteria", "commander", "commanders", "available", "deployed", "unavailable",
+    "types",
+    "type",
+    "typed",
+    "asking",
+    "taking",
+    "making",
+    "baking",
+    "tasting",
+    "basking",
+    "talking",
+    "status",
+    "better",
+    "letter",
+    "batter",
+    "bitter",
+    "cleaner",
+    "cleaners",
+    "cleared",
+    "clearness",
+    "stands",
+    "standing",
+    "stand",
+    "tower",
+    "power",
+    "lower",
+    "tours",
+    "store",
+    "stores",
+    "story",
+    "system",
+    "staff",
+    "stuff",
+    "crane",
+    "crate",
+    "craft",
+    "steps",
+    "stops",
+    "shops",
+    "workshops",
+    "canopies",
+    "cushions",
+    "covers",
+    "seated",
+    "battle",
+    "cattle",
+    "vehicle",
+    "vehicles",
+    "loans",
+    "overseer",
+    "overseen",
+    "standby",
+    "tyred",
+    "tires",
+    "tyres",
+    "today",
+    "total",
+    "totals",
+    "those",
+    "these",
+    "there",
+    "where",
+    "which",
+    "while",
+    "would",
+    "could",
+    "should",
+    "about",
+    "after",
+    "again",
+    "every",
+    "all",
+    "list",
+    "show",
+    "count",
+    "counts",
+    "counted",
+    "ignore",
+    "ignored",
+    "disregard",
+    "criteria",
+    "commander",
+    "commanders",
+    "available",
+    "deployed",
+    "unavailable",
     // "clear it", "clears" are the verb, not CLEAN(INESS)
-    "clear", "clears", "clearing", "cleans", "lean", "plate", "please", "ready", "fixed", "fixes", "finish", "finished",
-  ].map(compact)
+    "clear",
+    "clears",
+    "clearing",
+    "cleans",
+    "lean",
+    "plate",
+    "please",
+    "ready",
+    "fixed",
+    "fixes",
+    "finish",
+    "finished",
+  ].map(compact),
 );
 
 // Levenshtein distance, giving up early once it is above `max`
@@ -35,7 +125,11 @@ export function distance(a, b, max = 2) {
     const cur = [i];
     let best = i;
     for (let j = 1; j <= b.length; j += 1) {
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      cur[j] = Math.min(
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
       best = Math.min(best, cur[j]);
     }
     if (best > max) return max + 1;

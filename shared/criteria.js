@@ -39,8 +39,19 @@ export function applyCriteria(list) {
   const blocked = list.filter((c) => c.category === "BLOCKED");
   const maintenance = list.filter((c) => c.category === "MAINTENANCE");
   const nextBlocks = blocked.map(
-    (c) => BASE_BLOCKS.find((f) => normalizeTitle(f.name) === normalizeTitle(c.name)) ?? { name: c.name, options: [] }
+    (c) =>
+      BASE_BLOCKS.find(
+        (f) => normalizeTitle(f.name) === normalizeTitle(c.name),
+      ) ?? { name: c.name, options: [] },
   );
-  BLOCK_FIELDS.splice(0, BLOCK_FIELDS.length, ...nextBlocks.map((f) => ({ ...f })));
-  MAINTENANCE_FIELDS.splice(0, MAINTENANCE_FIELDS.length, ...maintenance.map((c) => c.name));
+  BLOCK_FIELDS.splice(
+    0,
+    BLOCK_FIELDS.length,
+    ...nextBlocks.map((f) => ({ ...f })),
+  );
+  MAINTENANCE_FIELDS.splice(
+    0,
+    MAINTENANCE_FIELDS.length,
+    ...maintenance.map((c) => c.name),
+  );
 }

@@ -9,16 +9,25 @@
 // chat short forms -> plain words (whole words only, case ignored)
 const SHORT = [
   [/\b(hw|hww|hoe)\s+(many|much)\b/gi, "how $2"],
-  [/\bhm\b(?=\s+(veh|vehicles?|cars?|are|is|got|have|keys?|of)\b)/gi, "how many"],
+  [
+    /\bhm\b(?=\s+(veh|vehicles?|cars?|are|is|got|have|keys?|of)\b)/gi,
+    "how many",
+  ],
   [/\b(wat|wht|wut|whut)\b/gi, "what"],
   [/\b(whr|wer|whre|wheres)\b/gi, "where"],
   [/\b(whch|wich|wch|whic)\b/gi, "which"],
   [/\b(pls|plz|plez|plss)\b/gi, "please"],
-  [/\b(veh|vehs|vec|vecs|vehical|vehicals|vehicel|vehicels|vehs|vehi|vehcile|vehciles)\b/gi, "vehicles"],
+  [
+    /\b(veh|vehs|vec|vecs|vehical|vehicals|vehicel|vehicels|vehs|vehi|vehcile|vehciles)\b/gi,
+    "vehicles",
+  ],
   [/\b(tmr|tmrw|tml|tmw|2moro|tomoro|tmrrw)\b/gi, "tomorrow"],
   [/\b(ytd|ystd|yday|ytdy)\b/gi, "yesterday"],
   [/\b(tdy|tday|2day|tday)\b/gi, "today"],
-  [/\b(cdr|comd|comdr|cmdr|commdr|commandr|commader|comander)s?\b/gi, "commander"],
+  [
+    /\b(cdr|comd|comdr|cmdr|commdr|commandr|commader|comander)s?\b/gi,
+    "commander",
+  ],
   [/\b(\d{1,2})\s*-?\s*(?:t|tonn?ers?|tonnes?)\b/gi, "$1 ton"],
   [/\bkeyin\b/gi, "key in"],
   [/\bkeyout\b/gi, "key out"],
@@ -34,22 +43,61 @@ const SHORT = [
   [/\b(dunno|idk|dk)\b/gi, "don't know"],
   [/\b(nvm|nevermind)\b/gi, "never mind"],
   // "which vehicles got problem", "got VOR or not" -> "have"
-  [/\bgot\b(?=\s+(problems?|issues?|vor|blank|tasking|any|n\b|items?|keys?|bookings?))/gi, "have"],
+  [
+    /\bgot\b(?=\s+(problems?|issues?|vor|blank|tasking|any|n\b|items?|keys?|bookings?))/gi,
+    "have",
+  ],
   [/\b(or not|anot|onot)\s*\??$/gi, "?"],
   [/(?<![a-z0-9/])r(?=\s+[a-z]{3,})/gi, "are"],
   [/(?<![a-z0-9/])u(?![a-z0-9/])/gi, "you"],
 ];
 
 // Singlish particles and filler at the edges of words - dropped
-const PARTICLES = /(?<![a-z0-9/])(lah|la|leh|lor|liao|sia|hor|meh|ah|ar|bro|brother|boss|eh|oi|hmm+|erm+|uh+)(?![a-z0-9/])[!?.,]*/gi;
+const PARTICLES =
+  /(?<![a-z0-9/])(lah|la|leh|lor|liao|sia|hor|meh|ah|ar|bro|brother|boss|eh|oi|hmm+|erm+|uh+)(?![a-z0-9/])[!?.,]*/gi;
 
 // words the fleet assistant cares about (spelling mistakes are fixed towards these)
 const FLEET_WORDS = [
-  "available", "unavailable", "deployed", "serviceable", "readiness", "summary", "overview", "vehicles",
-  "commander", "commanders", "worksheet", "tasking", "overseas", "standby", "workshop", "servicing",
-  "maintenance", "blocked", "booking", "bookings", "calendar", "disregard", "disregards", "criteria",
-  "problems", "reasons", "outstanding", "detail", "tomorrow", "yesterday", "breakdown", "compare",
-  "ranking", "insights", "analyse", "analysis", "priority", "upcoming", "expired", "ending",
+  "available",
+  "unavailable",
+  "deployed",
+  "serviceable",
+  "readiness",
+  "summary",
+  "overview",
+  "vehicles",
+  "commander",
+  "commanders",
+  "worksheet",
+  "tasking",
+  "overseas",
+  "standby",
+  "workshop",
+  "servicing",
+  "maintenance",
+  "blocked",
+  "booking",
+  "bookings",
+  "calendar",
+  "disregard",
+  "disregards",
+  "criteria",
+  "problems",
+  "reasons",
+  "outstanding",
+  "detail",
+  "tomorrow",
+  "yesterday",
+  "breakdown",
+  "compare",
+  "ranking",
+  "insights",
+  "analyse",
+  "analysis",
+  "priority",
+  "upcoming",
+  "expired",
+  "ending",
 ];
 
 // English words that look like fleet words but must stay as they are
@@ -62,18 +110,26 @@ const KEEP = new Set(
   seem should show since some something still such sure take tell than thank thanks that their them then there these
   they thing think this those though through today together tonight total under until upon very want week well were
   what when where which while whole will with within without would year your yours vehicle type types status ready
-  overall broken spoil spoilt keys slot slots press`.split(/\s+/)
+  overall broken spoil spoilt keys slot slots press`.split(/\s+/),
 );
 
 // Damerau-Levenshtein distance (a swapped pair of letters counts as one mistake)
 export function editDistance(a, b) {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [
+    i,
+    ...Array(b.length).fill(0),
+  ]);
   for (let j = 1; j <= b.length; j += 1) d[0][j] = j;
   for (let i = 1; i <= a.length; i += 1) {
     for (let j = 1; j <= b.length; j += 1) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      d[i][j] = Math.min(
+        d[i - 1][j] + 1,
+        d[i][j - 1] + 1,
+        d[i - 1][j - 1] + cost,
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
     }
   }
   return d[a.length][b.length];
@@ -109,12 +165,16 @@ function closestWord(word, vocab) {
 export function understand(question, { types = [], names = [] } = {}) {
   let text = String(question ?? "");
   for (const [re, to] of SHORT) text = text.replace(re, to);
-  text = text.replace(PARTICLES, " ").replace(/\s{2,}/g, " ").trim();
+  text = text
+    .replace(PARTICLES, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 
   // the words that make up the user's own types and names, as they are written there
   const proper = new Map(); // lower -> as written
   for (const n of [...types, ...names]) {
-    for (const w of String(n).split(/[^A-Za-z]+/)) if (w.length >= 4) proper.set(w.toLowerCase(), w);
+    for (const w of String(n).split(/[^A-Za-z]+/))
+      if (w.length >= 4) proper.set(w.toLowerCase(), w);
   }
   const vocab = [...new Set([...FLEET_WORDS, ...proper.keys()])];
   const known = new Set(vocab);
@@ -122,7 +182,13 @@ export function understand(question, { types = [], names = [] } = {}) {
   const fixes = [];
   text = text.replace(/[A-Za-z][A-Za-z']*/g, (word) => {
     const lower = word.toLowerCase();
-    if (lower.length < 5 || known.has(lower) || KEEP.has(lower) || /'/.test(lower)) return word;
+    if (
+      lower.length < 5 ||
+      known.has(lower) ||
+      KEEP.has(lower) ||
+      /'/.test(lower)
+    )
+      return word;
     const hit = closestWord(lower, vocab);
     if (!hit) return word;
     const out = proper.get(hit) ?? hit;

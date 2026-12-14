@@ -23,7 +23,15 @@ import { MidChips } from "../TaskingViews";
 import { tokens, BRAND, PANEL } from "../../theme";
 import { DEPLOYED_FIELDS, SCHEDULE_KINDS } from "../../../shared/config.js";
 import { deployability } from "../../../shared/deployability.js";
-import { addDays, datesInText, daysBetween, eventsByVehicleOn, isoDate, kindOf, onDate } from "../../../shared/schedule.js";
+import {
+  addDays,
+  datesInText,
+  daysBetween,
+  eventsByVehicleOn,
+  isoDate,
+  kindOf,
+  onDate,
+} from "../../../shared/schedule.js";
 import EventDialog from "./EventDialog";
 import { DayPanel, StatusGroupDialog } from "./DayPanel";
 import VehicleDetailDialog from "../VehicleDetailDialog";
@@ -92,7 +100,7 @@ function layoutWeek(weekStart, events) {
         (a.event.kind === "status") - (b.event.kind === "status") ||
         a.from - b.from ||
         b.to - b.from - (a.to - a.from) ||
-        a.event.title.localeCompare(b.event.title)
+        a.event.title.localeCompare(b.event.title),
     );
   const laneEnds = [];
   for (const s of segments) {
@@ -147,13 +155,19 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
 
   // ---- which bookings and vehicles
 
-  const shownIds = useMemo(() => new Set(vehicles.map((v) => v.id)), [vehicles]);
-  const byId = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
+  const shownIds = useMemo(
+    () => new Set(vehicles.map((v) => v.id)),
+    [vehicles],
+  );
+  const byId = useMemo(
+    () => new Map(vehicles.map((v) => [v.id, v])),
+    [vehicles],
+  );
 
   // status of every vehicle with NO calendar bookings (what's set on the vehicle)
   const baseMap = useMemo(
     () => new Map(vehicles.map((v) => [v.id, deployability(v, disregards)])),
-    [vehicles, disregards]
+    [vehicles, disregards],
   );
 
   // Statuses set on vehicles (blocked fields) grouped by value, as calendar
@@ -166,7 +180,12 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
       for (const r of baseMap.get(v.id).blockRows) {
         if (!r.blocks) continue;
         const key = `${r.field}|${r.value}`;
-        const g = groups.get(key) ?? { field: r.field, value: r.value, vehicleIds: [], setDates: [] };
+        const g = groups.get(key) ?? {
+          field: r.field,
+          value: r.value,
+          vehicleIds: [],
+          setDates: [],
+        };
         g.vehicleIds.push(v.id);
         const at = v.blocks?.[r.field]?.updatedAt;
         if (at) g.setDates.push(isoDate(new Date(at)));
@@ -199,23 +218,34 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
     () =>
       events
         .filter((e) => !hiddenKinds.includes(e.kind))
-        .filter((e) => e.vehicleIds.length === 0 || e.vehicleIds.some((id) => shownIds.has(id)))
+        .filter(
+          (e) =>
+            e.vehicleIds.length === 0 ||
+            e.vehicleIds.some((id) => shownIds.has(id)),
+        )
         .map((e) =>
           moving && moving.id === e.id
-            ? { ...e, start: addDays(e.start, moving.delta), end: addDays(e.end, moving.delta) }
-            : e
+            ? {
+                ...e,
+                start: addDays(e.start, moving.delta),
+                end: addDays(e.end, moving.delta),
+              }
+            : e,
         ),
-    [events, hiddenKinds, shownIds, moving]
+    [events, hiddenKinds, shownIds, moving],
   );
   const visibleEvents = useMemo(
     () => (showStatus ? [...bookingEvents, ...statusEvents] : bookingEvents),
-    [bookingEvents, statusEvents, showStatus]
+    [bookingEvents, statusEvents, showStatus],
   );
 
   // Each vehicle's status on a day, from today on: what's set on the vehicle now
   // (assumed to carry on until someone clears it) plus that day's bookings.
   // Past days: null (statuses aren't recorded day by day; bookings still show).
-  const statusCache = useMemo(() => new Map(), [vehicles, events, disregards, deployOf, baseMap, today]);
+  const statusCache = useMemo(
+    () => new Map(),
+    [vehicles, events, disregards, deployOf, baseMap, today],
+  );
   const statusOn = useCallback(
     (iso) => {
       if (iso < today) return null;
@@ -237,7 +267,7 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
       statusCache.set(iso, day);
       return day;
     },
-    [statusCache, today, events, vehicles, deployOf, disregards, baseMap]
+    [statusCache, today, events, vehicles, deployOf, disregards, baseMap],
   );
 
   // "20 · 9 · 20" (available · deployed · unavailable) for a day
@@ -249,7 +279,13 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
       <Box
         component="span"
         title={`${available} available · ${deployed} deployed · ${unavailable} unavailable${iso > today ? " (expected)" : ""}`}
-        sx={{ fontSize: size, fontWeight: 700, whiteSpace: "nowrap", display: "inline-flex", gap: "5px" }}
+        sx={{
+          fontSize: size,
+          fontWeight: 700,
+          whiteSpace: "nowrap",
+          display: "inline-flex",
+          gap: "5px",
+        }}
       >
         <span style={{ color: theme.palette.success.main }}>{available}</span>
         <span style={{ color: theme.palette.error.main }}>{deployed}</span>
@@ -312,7 +348,8 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
           pendingTap.current = { type: "day", date: done.date };
           return;
         }
-        const date = (done.active && dateAt(ev.clientX, ev.clientY)) || done.date;
+        const date =
+          (done.active && dateAt(ev.clientX, ev.clientY)) || done.date;
         if (date !== done.date) openNew(done.date, date);
         else setDayOpen(done.date);
       } else {
@@ -329,7 +366,8 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
         } else {
           setMoving(null);
           if (!done.active) {
-            if (done.touch) pendingTap.current = { type: "event", event: done.event };
+            if (done.touch)
+              pendingTap.current = { type: "event", event: done.event };
             else setEditing(done.event);
           }
         }
@@ -358,7 +396,14 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
     ev.stopPropagation();
     const touch = ev.pointerType !== "mouse";
     const date = dateAt(ev.clientX, ev.clientY) ?? event.start;
-    const g = { type: "move", event, date, x: ev.clientX, y: ev.clientY, touch };
+    const g = {
+      type: "move",
+      event,
+      date,
+      x: ev.clientX,
+      y: ev.clientY,
+      touch,
+    };
     if (touch) {
       // phones: press and hold to pick a booking up
       g.timer = setTimeout(() => {
@@ -383,7 +428,8 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
     if (view === "week") setCursor((c) => addDays(c, 7 * n));
     else setCursor((c) => addMonths(c, n));
   };
-  const title = view === "week" ? formatWeek(startOfWeek(cursor)) : formatMonth(cursor);
+  const title =
+    view === "week" ? formatWeek(startOfWeek(cursor)) : formatMonth(cursor);
 
   // ---- pieces
 
@@ -392,7 +438,9 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
     if (e.kind === "status") return statusBar(seg, detailed);
     const k = kindOf(e.kind);
     const mids = e.vehicleIds.map((id) => byId.get(id)?.mid).filter(Boolean);
-    const time = e.startTime ? `${e.startTime}${e.endTime ? `–${e.endTime}` : ""} ` : "";
+    const time = e.startTime
+      ? `${e.startTime}${e.endTime ? `–${e.endTime}` : ""} `
+      : "";
     return (
       <Box
         key={e.id}
@@ -432,16 +480,33 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
           "&:hover": { filter: "brightness(1.1)" },
         }}
       >
-        <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
+        <Box
+          component="span"
+          sx={{
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            maxWidth: "100%",
+          }}
+        >
           {time}
           {e.title}
-          {!detailed && mids.length > 0 && <span style={{ opacity: 0.85, fontWeight: 400 }}> · {mids.length}</span>}
+          {!detailed && mids.length > 0 && (
+            <span style={{ opacity: 0.85, fontWeight: 400 }}>
+              {" "}
+              · {mids.length}
+            </span>
+          )}
         </Box>
         {detailed && (
-          <Box component="span" sx={{ fontWeight: 400, opacity: 0.9, fontSize: 11 }}>
+          <Box
+            component="span"
+            sx={{ fontWeight: 400, opacity: 0.9, fontSize: 11 }}
+          >
             {k.label}
             {e.tasking ? ` · ${e.field || "TASKING"}: ${e.tasking}` : ""}
-            {mids.length ? ` · ${mids.length > 6 ? `${mids.slice(0, 6).join(", ")} +${mids.length - 6}` : mids.join(", ")}` : ""}
+            {mids.length
+              ? ` · ${mids.length > 6 ? `${mids.slice(0, 6).join(", ")} +${mids.length - 6}` : mids.join(", ")}`
+              : ""}
           </Box>
         )}
       </Box>
@@ -451,7 +516,10 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
   // An outlined bar for a status set on vehicles (no booking): click for details
   const statusBar = (seg, detailed) => {
     const e = seg.event;
-    const color = e.status === "deployed" ? theme.palette.error.main : theme.palette.warning.main;
+    const color =
+      e.status === "deployed"
+        ? theme.palette.error.main
+        : theme.palette.warning.main;
     return (
       <Box
         key={e.id}
@@ -483,7 +551,14 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
           "&:hover": { filter: "brightness(1.1)" },
         }}
       >
-        <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
+        <Box
+          component="span"
+          sx={{
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            maxWidth: "100%",
+          }}
+        >
           {e.title}
           <span style={{ fontWeight: 400 }}> · {e.vehicleIds.length}</span>
         </Box>
@@ -496,11 +571,31 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
     const { segments } = layoutWeek(weekStart, visibleEvents);
     const shownSegs = segments.filter((s) => s.lane < maxLanes);
     const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-    const hiddenOn = days.map((_, col) => segments.filter((s) => s.lane >= maxLanes && s.from <= col && col <= s.to).length);
+    const hiddenOn = days.map(
+      (_, col) =>
+        segments.filter(
+          (s) => s.lane >= maxLanes && s.from <= col && col <= s.to,
+        ).length,
+    );
     return (
-      <Box key={weekStart} sx={{ position: "relative", minHeight, borderTop: 1, borderColor: "divider" }}>
+      <Box
+        key={weekStart}
+        sx={{
+          position: "relative",
+          minHeight,
+          borderTop: 1,
+          borderColor: "divider",
+        }}
+      >
         {/* day cells */}
-        <Box sx={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+        <Box
+          sx={{
+            position: "absolute",
+            inset: 0,
+            display: "grid",
+            gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+          }}
+        >
           {days.map((date, col) => {
             const outside = month && date.slice(0, 7) !== month;
             const isToday = date === today;
@@ -532,7 +627,15 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
                   minWidth: 0,
                 }}
               >
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 0.5, height: DAY_HEADER - 6 }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 0.5,
+                    height: DAY_HEADER - 6,
+                  }}
+                >
                   <Box
                     component="button"
                     type="button"
@@ -549,9 +652,19 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
                       textAlign: "center",
                       fontSize: 12,
                       fontWeight: isToday ? 700 : 500,
-                      color: isToday ? "#fff" : outside ? "text.disabled" : "text.primary",
-                      backgroundColor: isToday ? BRAND.accentText : "transparent",
-                      "&:hover": { backgroundColor: isToday ? BRAND.accentText : "action.selected" },
+                      color: isToday
+                        ? "#fff"
+                        : outside
+                          ? "text.disabled"
+                          : "text.primary",
+                      backgroundColor: isToday
+                        ? BRAND.accentText
+                        : "transparent",
+                      "&:hover": {
+                        backgroundColor: isToday
+                          ? BRAND.accentText
+                          : "action.selected",
+                      },
                     }}
                   >
                     {Number(date.slice(8))}
@@ -594,18 +707,27 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
             pointerEvents: "none",
           }}
         >
-          {shownSegs.map((seg) => (
-            bar(seg, detailed)
-          ))}
+          {shownSegs.map((seg) => bar(seg, detailed))}
         </Box>
       </Box>
     );
   };
 
   const dayNames = () => (
-    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+    <Box
+      sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}
+    >
       {weekdayNames().map((d) => (
-        <Typography key={d} sx={{ fontSize: 12, fontWeight: 700, textAlign: "center", py: 0.75, color: colors.grey[300] }}>
+        <Typography
+          key={d}
+          sx={{
+            fontSize: 12,
+            fontWeight: 700,
+            textAlign: "center",
+            py: 0.75,
+            color: colors.grey[300],
+          }}
+        >
           {phone ? d[0] : d}
         </Typography>
       ))}
@@ -618,9 +740,14 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
     return (
       <Box>
         {dayNames()}
-        {monthWeeks(cursor).map((w) => (
-          weekRow({ weekStart: w, month, maxLanes: lanes, minHeight: DAY_HEADER + lanes * LANE_HEIGHT + 20 })
-        ))}
+        {monthWeeks(cursor).map((w) =>
+          weekRow({
+            weekStart: w,
+            month,
+            maxLanes: lanes,
+            minHeight: DAY_HEADER + lanes * LANE_HEIGHT + 20,
+          }),
+        )}
       </Box>
     );
   };
@@ -630,16 +757,34 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
     return (
       <Box>
         {dayNames()}
-        {weekRow({ weekStart: ws, maxLanes: Infinity, detailed: true, minHeight: phone ? 260 : 360 })}
+        {weekRow({
+          weekStart: ws,
+          maxLanes: Infinity,
+          detailed: true,
+          minHeight: phone ? 260 : 360,
+        })}
         {/* bird's eye: available · deployed · unavailable per day */}
-        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", borderTop: 1, borderColor: "divider" }}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+            borderTop: 1,
+            borderColor: "divider",
+          }}
+        >
           {Array.from({ length: 7 }, (_, i) => addDays(ws, i)).map((d) => (
             <Box
               key={d}
               component="button"
               type="button"
               onClick={() => setDayOpen(d)}
-              sx={{ all: "unset", cursor: "pointer", textAlign: "center", py: 0.75, "&:hover": { backgroundColor: "action.hover" } }}
+              sx={{
+                all: "unset",
+                cursor: "pointer",
+                textAlign: "center",
+                py: 0.75,
+                "&:hover": { backgroundColor: "action.hover" },
+              }}
             >
               {countsLine(d, phone ? 10 : 12)}
             </Box>
@@ -665,17 +810,36 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
           "&:hover": { backgroundColor: "action.hover" },
         }}
       >
-        <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "baseline", flexWrap: "wrap" }}>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 1,
+            alignItems: "baseline",
+            flexWrap: "wrap",
+          }}
+        >
           <Typography sx={{ fontWeight: 700 }}>{e.title}</Typography>
-          <Typography variant="caption" sx={{ color: k.color, fontWeight: 700 }}>
+          <Typography
+            variant="caption"
+            sx={{ color: k.color, fontWeight: 700 }}
+          >
             {k.label}
             {e.tasking ? ` · ${e.field || "TASKING"}: ${e.tasking}` : ""}
           </Typography>
         </Box>
-        <Typography variant="caption" component="div" sx={{ opacity: 0.8, mb: list.length ? 0.75 : 0 }}>
+        <Typography
+          variant="caption"
+          component="div"
+          sx={{ opacity: 0.8, mb: list.length ? 0.75 : 0 }}
+        >
           {formatRange(e.start, e.end)}
-          {e.startTime ? ` · ${e.startTime}${e.endTime ? `–${e.endTime}` : ""}` : " · all day"}
-          {onDay && e.start !== e.end ? ` · day ${daysBetween(e.start, onDay) + 1} of ${daysBetween(e.start, e.end) + 1}` : ""}
+          {e.startTime
+            ? ` · ${e.startTime}${e.endTime ? `–${e.endTime}` : ""}`
+            : " · all day"}
+          {onDay && e.start !== e.end
+            ? ` · day ${daysBetween(e.start, onDay) + 1} of ${daysBetween(e.start, e.end) + 1}`
+            : ""}
           {list.length ? ` · ${list.length} vehicle(s)` : ""}
           {e.otherVehicles ? ` (+${e.otherVehicles} of other commanders)` : ""}
         </Typography>
@@ -685,7 +849,10 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
           </Box>
         )}
         {e.notes && (
-          <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.8, whiteSpace: "pre-wrap" }}>
+          <Typography
+            variant="body2"
+            sx={{ mt: 0.5, opacity: 0.8, whiteSpace: "pre-wrap" }}
+          >
             {e.notes}
           </Typography>
         )}
@@ -698,20 +865,37 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
     const to = endOfMonth(cursor);
     const days = [];
     for (let d = from; d <= to; d = addDays(d, 1)) {
-      const list = bookingEvents.filter((e) => onDate(e, d) && (e.start === d || d === from));
+      const list = bookingEvents.filter(
+        (e) => onDate(e, d) && (e.start === d || d === from),
+      );
       if (list.length) days.push({ d, list });
     }
     // statuses set on vehicles that are on in this month (they're all still on today)
-    const ongoing = showStatus && from <= today && today <= to ? statusEvents : [];
+    const ongoing =
+      showStatus && from <= today && today <= to ? statusEvents : [];
     const ongoingBlock = ongoing.length > 0 && (
       <Box sx={{ mb: 1 }}>
-        <Typography sx={{ fontWeight: 700, mb: 0.75 }}>Set on vehicles now (no booking)</Typography>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(auto-fill, minmax(260px, 1fr))" }, gap: 1 }}>
+        <Typography sx={{ fontWeight: 700, mb: 0.75 }}>
+          Set on vehicles now (no booking)
+        </Typography>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              sm: "repeat(auto-fill, minmax(260px, 1fr))",
+            },
+            gap: 1,
+          }}
+        >
           {ongoing
             .slice()
             .sort((a, b) => b.vehicleIds.length - a.vehicleIds.length)
             .map((e) => {
-              const color = e.status === "deployed" ? theme.palette.error.main : theme.palette.warning.main;
+              const color =
+                e.status === "deployed"
+                  ? theme.palette.error.main
+                  : theme.palette.warning.main;
               return (
                 <Box
                   key={e.id}
@@ -724,10 +908,15 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
                     "&:hover": { backgroundColor: "action.hover" },
                   }}
                 >
-                  <Typography sx={{ fontWeight: 700, color, fontSize: 14 }}>{e.title}</Typography>
+                  <Typography sx={{ fontWeight: 700, color, fontSize: 14 }}>
+                    {e.title}
+                  </Typography>
                   <Typography variant="caption" sx={{ opacity: 0.8 }}>
-                    {e.vehicleIds.length} vehicle(s) · {e.status === "deployed" ? "DEPLOYED" : "UNAVAILABLE"}
-                    {e.written ? ` · ${formatRange(e.written.start, e.written.end)}` : ` · since ${formatRange(e.setOn, e.setOn)}`}
+                    {e.vehicleIds.length} vehicle(s) ·{" "}
+                    {e.status === "deployed" ? "DEPLOYED" : "UNAVAILABLE"}
+                    {e.written
+                      ? ` · ${formatRange(e.written.start, e.written.end)}`
+                      : ` · since ${formatRange(e.setOn, e.setOn)}`}
                   </Typography>
                 </Box>
               );
@@ -738,13 +927,24 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
     if (!days.length) {
       return (
         <Box sx={{ pt: 1 }}>
-        {ongoingBlock}
-        <Box sx={{ py: 4, textAlign: "center" }}>
-          <Typography sx={{ opacity: 0.7, mb: 1 }}>No bookings in {formatMonth(cursor)}.</Typography>
-          <Button color="secondary" startIcon={<AddOutlinedIcon />} onClick={() => openNew(today >= from && today <= to ? today : from, today >= from && today <= to ? today : from)}>
-            New booking
-          </Button>
-        </Box>
+          {ongoingBlock}
+          <Box sx={{ py: 4, textAlign: "center" }}>
+            <Typography sx={{ opacity: 0.7, mb: 1 }}>
+              No bookings in {formatMonth(cursor)}.
+            </Typography>
+            <Button
+              color="secondary"
+              startIcon={<AddOutlinedIcon />}
+              onClick={() =>
+                openNew(
+                  today >= from && today <= to ? today : from,
+                  today >= from && today <= to ? today : from,
+                )
+              }
+            >
+              New booking
+            </Button>
+          </Box>
         </Box>
       );
     }
@@ -752,13 +952,30 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
         {ongoingBlock}
         {days.map(({ d, list }) => (
-          <Box key={d} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "130px 1fr" }, gap: 1 }}>
+          <Box
+            key={d}
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "130px 1fr" },
+              gap: 1,
+            }}
+          >
             <Box>
-              <Typography sx={{ fontWeight: 700, color: d === today ? "#868dfb" : "text.primary" }}>
+              <Typography
+                sx={{
+                  fontWeight: 700,
+                  color: d === today ? "#868dfb" : "text.primary",
+                }}
+              >
                 {formatDay(d)}
                 {d === today ? " · today" : ""}
               </Typography>
-              <Box component="button" type="button" onClick={() => setDayOpen(d)} sx={{ all: "unset", cursor: "pointer" }}>
+              <Box
+                component="button"
+                type="button"
+                onClick={() => setDayOpen(d)}
+                sx={{ all: "unset", cursor: "pointer" }}
+              >
                 {countsLine(d, 12)}
               </Box>
             </Box>
@@ -774,8 +991,21 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
   return (
     <Box sx={{ ...PANEL, p: { xs: 1, sm: 2 } }}>
       {/* TOOLBAR */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 1 }}>
-        <Button size="small" variant="outlined" color="inherit" onClick={() => setCursor(today)}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 1,
+          flexWrap: "wrap",
+          mb: 1,
+        }}
+      >
+        <Button
+          size="small"
+          variant="outlined"
+          color="inherit"
+          onClick={() => setCursor(today)}
+        >
           Today
         </Button>
         <IconButton size="small" onClick={() => step(-1)} aria-label="Previous">
@@ -784,10 +1014,18 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
         <IconButton size="small" onClick={() => step(1)} aria-label="Next">
           <ChevronRightIcon />
         </IconButton>
-        <Typography variant="h4" sx={{ fontWeight: 700, fontSize: { xs: 17, sm: 22 }, mr: "auto" }}>
+        <Typography
+          variant="h4"
+          sx={{ fontWeight: 700, fontSize: { xs: 17, sm: 22 }, mr: "auto" }}
+        >
           {title}
         </Typography>
-        <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)}>
+        <ToggleButtonGroup
+          size="small"
+          exclusive
+          value={view}
+          onChange={(_, v) => v && setView(v)}
+        >
           <ToggleButton value="month" sx={{ px: 1.5, py: 0.25 }}>
             Month
           </ToggleButton>
@@ -803,7 +1041,12 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
           variant="contained"
           color="secondary"
           startIcon={<AddOutlinedIcon />}
-          onClick={() => openNew(cursor < today ? today : cursor, cursor < today ? today : cursor)}
+          onClick={() =>
+            openNew(
+              cursor < today ? today : cursor,
+              cursor < today ? today : cursor,
+            )
+          }
         >
           Booking
         </Button>
@@ -818,14 +1061,21 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
               key={k.key}
               size="small"
               clickable
-              onClick={() => setHiddenKinds((h) => (hidden ? h.filter((x) => x !== k.key) : [...h, k.key]))}
+              onClick={() =>
+                setHiddenKinds((h) =>
+                  hidden ? h.filter((x) => x !== k.key) : [...h, k.key],
+                )
+              }
               label={k.label}
               variant={hidden ? "outlined" : "filled"}
               sx={{
                 backgroundColor: hidden ? "transparent" : k.color,
                 color: hidden ? "text.secondary" : "#fff",
                 textDecoration: hidden ? "line-through" : "none",
-                "&:hover": { backgroundColor: hidden ? "action.hover" : k.color, filter: "brightness(1.1)" },
+                "&:hover": {
+                  backgroundColor: hidden ? "action.hover" : k.color,
+                  filter: "brightness(1.1)",
+                },
               }}
             />
           );
@@ -843,16 +1093,26 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
             color: showStatus ? "text.primary" : "text.secondary",
           }}
         />
-        <Typography variant="caption" sx={{ opacity: 0.6, alignSelf: "center", ml: 0.5 }}>
+        <Typography
+          variant="caption"
+          sx={{ opacity: 0.6, alignSelf: "center", ml: 0.5 }}
+        >
           {phone
             ? "Tap a day for its vehicles · tap a booking to edit · hold and drag to move"
             : "Click a day for its vehicles · drag across days to book · click a booking to edit · drag it to move"}
         </Typography>
         {!phone && (
-          <Typography variant="caption" sx={{ alignSelf: "center", ml: "auto", fontWeight: 700 }}>
-            <span style={{ color: theme.palette.success.main }}>available</span> ·{" "}
-            <span style={{ color: theme.palette.error.main }}>deployed</span> ·{" "}
-            <span style={{ color: theme.palette.warning.main }}>unavailable</span> per day
+          <Typography
+            variant="caption"
+            sx={{ alignSelf: "center", ml: "auto", fontWeight: 700 }}
+          >
+            <span style={{ color: theme.palette.success.main }}>available</span>{" "}
+            · <span style={{ color: theme.palette.error.main }}>deployed</span>{" "}
+            ·{" "}
+            <span style={{ color: theme.palette.warning.main }}>
+              unavailable
+            </span>{" "}
+            per day
           </Typography>
         )}
       </Box>
@@ -866,7 +1126,13 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
       {view === "week" && weekView()}
       {view === "list" && listView()}
 
-      {editing && <EventDialog key={editing.id ?? "new"} event={editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <EventDialog
+          key={editing.id ?? "new"}
+          event={editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
       {dayOpen && (
         <DayPanel
           date={dayOpen}
@@ -879,7 +1145,12 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
           onNew={(vehicleIds) => {
             const d = dayOpen < today ? today : dayOpen;
             setDayOpen(null);
-            setEditing({ start: d, end: d, kind: "tasking", vehicleIds: vehicleIds ?? [] });
+            setEditing({
+              start: d,
+              end: d,
+              kind: "tasking",
+              vehicleIds: vehicleIds ?? [],
+            });
           }}
           onClose={() => setDayOpen(null)}
         />
@@ -887,7 +1158,9 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
       {statusOpen && (
         <StatusGroupDialog
           group={statusOpen}
-          vehicles={statusOpen.vehicleIds.map((id) => byId.get(id)).filter(Boolean)}
+          vehicles={statusOpen.vehicleIds
+            .map((id) => byId.get(id))
+            .filter(Boolean)}
           onVehicle={setDetail}
           onPutOnCalendar={() => {
             const g = statusOpen;
@@ -897,7 +1170,9 @@ const FleetCalendar = ({ vehicles, onEditVehicle }) => {
               kind: deployedField ? "tasking" : "maintenance",
               field: deployedField ? g.field : undefined,
               tasking: deployedField ? g.value : "",
-              title: deployedField ? g.value : `${g.field}: ${g.value}`.slice(0, 80),
+              title: deployedField
+                ? g.value
+                : `${g.field}: ${g.value}`.slice(0, 80),
               start: g.written?.start ?? today,
               end: g.written?.end ?? today,
               vehicleIds: g.vehicleIds,

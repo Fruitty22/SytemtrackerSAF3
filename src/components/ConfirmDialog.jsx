@@ -58,7 +58,12 @@ const ConfirmDialog = ({
         <Button onClick={handleClose} color="inherit" disabled={busy}>
           Cancel
         </Button>
-        <Button onClick={handleConfirm} color={confirmColor} variant="contained" disabled={busy}>
+        <Button
+          onClick={handleConfirm}
+          color={confirmColor}
+          variant="contained"
+          disabled={busy}
+        >
           {confirmLabel}
         </Button>
       </DialogActions>

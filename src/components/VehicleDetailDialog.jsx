@@ -35,7 +35,15 @@ import EventDialog from "./calendar/EventDialog";
 
 const Section = ({ title, children, action }) => (
   <Box>
-    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.75, gap: 1 }}>
+    <Box
+      sx={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        mb: 0.75,
+        gap: 1,
+      }}
+    >
       <Typography sx={{ fontWeight: 700, fontSize: 15 }}>{title}</Typography>
       {action}
     </Box>
@@ -44,7 +52,11 @@ const Section = ({ title, children, action }) => (
 );
 
 const ignoredText = (row, type) =>
-  row.ignoredBy === "vehicle" ? "ignored (this vehicle)" : row.ignoredBy === "type" ? `ignored (every ${type})` : "";
+  row.ignoredBy === "vehicle"
+    ? "ignored (this vehicle)"
+    : row.ignoredBy === "type"
+      ? `ignored (every ${type})`
+      : "";
 
 // Everything about ONE vehicle: status and why, blocked fields, maintenance
 // items, its calendar bookings, remarks - with buttons to change each part.
@@ -62,8 +74,13 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
 
   const bookings = useMemo(() => {
     const mine = events.filter((e) => e.vehicleIds.includes(vehicle.id));
-    const current = mine.filter((e) => e.end >= today).sort((a, b) => a.start.localeCompare(b.start));
-    const past = mine.filter((e) => e.end < today).sort((a, b) => b.end.localeCompare(a.end)).slice(0, 3);
+    const current = mine
+      .filter((e) => e.end >= today)
+      .sort((a, b) => a.start.localeCompare(b.start));
+    const past = mine
+      .filter((e) => e.end < today)
+      .sort((a, b) => b.end.localeCompare(a.end))
+      .slice(0, 3);
     return { current, past };
   }, [events, vehicle.id, today]);
 
@@ -104,8 +121,11 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
           </Typography>
           <Typography variant="caption" sx={{ opacity: 0.8 }}>
             {k.label}
-            {e.tasking ? ` · ${e.field || "TASKING"}: ${e.tasking}` : ""} · {formatRange(e.start, e.end)}
-            {e.startTime ? ` · ${e.startTime}${e.endTime ? `–${e.endTime}` : ""}` : ""}
+            {e.tasking ? ` · ${e.field || "TASKING"}: ${e.tasking}` : ""} ·{" "}
+            {formatRange(e.start, e.end)}
+            {e.startTime
+              ? ` · ${e.startTime}${e.endTime ? `–${e.endTime}` : ""}`
+              : ""}
           </Typography>
         </Box>
         {on && <Chip size="small" color="info" label="On now" />}
@@ -116,9 +136,14 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
   return (
     <>
       <Dialog open onClose={onClose} fullWidth maxWidth="md" fullScreen={phone}>
-        <DialogTitle sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, pr: 6 }}>
+        <DialogTitle
+          sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, pr: 6 }}
+        >
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="h3" sx={{ fontWeight: 700, fontSize: { xs: 22, sm: 26 } }}>
+            <Typography
+              variant="h3"
+              sx={{ fontWeight: 700, fontSize: { xs: 22, sm: 26 } }}
+            >
               {vehicle.mid}
             </Typography>
             <Typography sx={{ opacity: 0.8 }}>
@@ -128,12 +153,19 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
             </Typography>
           </Box>
           <DeployChip vehicle={vehicle} sx={{ mt: 0.5, fontWeight: 700 }} />
-          <IconButton onClick={onClose} aria-label="Close" sx={{ position: "absolute", right: 8, top: 8 }}>
+          <IconButton
+            onClick={onClose}
+            aria-label="Close"
+            sx={{ position: "absolute", right: 8, top: 8 }}
+          >
             <CloseIcon />
           </IconButton>
         </DialogTitle>
 
-        <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+        <DialogContent
+          dividers
+          sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}
+        >
           {/* WHY */}
           <Section title="Status">
             {result.reasons.length === 0 ? (
@@ -145,7 +177,8 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
                 <ReasonChips vehicle={vehicle} />
                 {result.scheduleRows.filter((r) => r.blocks).length > 0 && (
                   <Typography variant="caption" sx={{ opacity: 0.8 }}>
-                    Includes today's calendar booking(s); they end by themselves.
+                    Includes today's calendar booking(s); they end by
+                    themselves.
                   </Typography>
                 )}
               </Box>
@@ -157,12 +190,23 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
             )}
           </Section>
 
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5, alignItems: "start" }}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+              gap: 2.5,
+              alignItems: "start",
+            }}
+          >
             {/* BLOCKED FIELDS */}
             <Section
               title={`Blocked fields (${result.blockRows.filter((r) => r.value).length})`}
               action={
-                <Button size="small" startIcon={<BlockOutlinedIcon />} onClick={() => go("/edit-blocked")}>
+                <Button
+                  size="small"
+                  startIcon={<BlockOutlinedIcon />}
+                  onClick={() => go("/edit-blocked")}
+                >
                   Edit
                 </Button>
               }
@@ -178,29 +222,55 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
                       const rec = vehicle.blocks?.[r.field];
                       return (
                         <TableRow key={r.field}>
-                          <TableCell sx={{ fontWeight: 700, pl: 0, whiteSpace: "nowrap" }}>{r.field}</TableCell>
-                          <TableCell sx={{ color: r.blocks ? "error.main" : undefined }}>
+                          <TableCell
+                            sx={{
+                              fontWeight: 700,
+                              pl: 0,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {r.field}
+                          </TableCell>
+                          <TableCell
+                            sx={{ color: r.blocks ? "error.main" : undefined }}
+                          >
                             {r.value || "-"}
                             {(r.from || r.until) && (
                               <Typography
                                 variant="caption"
                                 component="div"
-                                sx={{ color: r.window === "on" ? "text.secondary" : "warning.main" }}
+                                sx={{
+                                  color:
+                                    r.window === "on"
+                                      ? "text.secondary"
+                                      : "warning.main",
+                                }}
                               >
-                                {r.window === "ended" ? "Ended · " : r.window === "upcoming" ? "Starts · " : ""}
+                                {r.window === "ended"
+                                  ? "Ended · "
+                                  : r.window === "upcoming"
+                                    ? "Starts · "
+                                    : ""}
                                 {blockDatesText(r)}
                                 {r.window !== "on" ? " · doesn't block" : ""}
                               </Typography>
                             )}
                             {ignoredText(r, vehicle.type) && (
-                              <Typography variant="caption" component="div" sx={{ color: "warning.main" }}>
+                              <Typography
+                                variant="caption"
+                                component="div"
+                                sx={{ color: "warning.main" }}
+                              >
                                 {ignoredText(r, vehicle.type)}
                               </Typography>
                             )}
                           </TableCell>
                           <TableCell sx={{ pr: 0 }}>
                             {rec?.updatedAt && (
-                              <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                              <Typography
+                                variant="caption"
+                                sx={{ opacity: 0.7 }}
+                              >
                                 {formatDateTime(rec.updatedAt)}
                                 {rec.updatedBy ? ` · ${rec.updatedBy}` : ""}
                               </Typography>
@@ -218,7 +288,11 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
             <Section
               title={`Maintenance items (${itemsN.length} N)`}
               action={
-                <Button size="small" startIcon={<BuildOutlinedIcon />} onClick={() => go("/edit-maintenance")}>
+                <Button
+                  size="small"
+                  startIcon={<BuildOutlinedIcon />}
+                  onClick={() => go("/edit-maintenance")}
+                >
                   Edit
                 </Button>
               }
@@ -237,10 +311,20 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
                       const rec = vehicle.maintenance?.[r.field];
                       return (
                         <TableRow key={r.field}>
-                          <TableCell sx={{ fontWeight: 700, pl: 0, color: r.counted ? "warning.main" : undefined }}>
+                          <TableCell
+                            sx={{
+                              fontWeight: 700,
+                              pl: 0,
+                              color: r.counted ? "warning.main" : undefined,
+                            }}
+                          >
                             {r.field}
                             {!r.counted && (
-                              <Typography variant="caption" component="div" sx={{ opacity: 0.7 }}>
+                              <Typography
+                                variant="caption"
+                                component="div"
+                                sx={{ opacity: 0.7 }}
+                              >
                                 ignored for {vehicle.type}
                               </Typography>
                             )}
@@ -248,7 +332,9 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
                           <TableCell>{rec?.remark || "-"}</TableCell>
                           <TableCell sx={{ pr: 0 }}>
                             <Typography variant="caption" sx={{ opacity: 0.7 }}>
-                              {rec?.updatedAt ? formatDateTime(rec.updatedAt) : ""}
+                              {rec?.updatedAt
+                                ? formatDateTime(rec.updatedAt)
+                                : ""}
                             </Typography>
                           </TableCell>
                         </TableRow>
@@ -261,9 +347,17 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
                 {itemsOk.length} item(s) Y{blank ? ` · ${blank} blank` : ""}
               </Typography>
               {itemsOk.length > 0 && (
-                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 0.75 }}>
+                <Box
+                  sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 0.75 }}
+                >
                   {itemsOk.map((r) => (
-                    <Chip key={r.field} size="small" variant="outlined" color="success" label={r.field} />
+                    <Chip
+                      key={r.field}
+                      size="small"
+                      variant="outlined"
+                      color="success"
+                      label={r.field}
+                    />
                   ))}
                 </Box>
               )}
@@ -277,7 +371,14 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
               <Button
                 size="small"
                 startIcon={<EventOutlinedIcon />}
-                onClick={() => setBooking({ start: today, end: today, kind: "tasking", vehicleIds: [vehicle.id] })}
+                onClick={() =>
+                  setBooking({
+                    start: today,
+                    end: today,
+                    kind: "tasking",
+                    vehicleIds: [vehicle.id],
+                  })
+                }
               >
                 Book
               </Button>
@@ -285,7 +386,8 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
           >
             {bookings.current.length === 0 && bookings.past.length === 0 ? (
               <Typography variant="body2" sx={{ opacity: 0.6 }}>
-                No bookings. Use Book to put this vehicle on a tasking, servicing or maintenance on dates.
+                No bookings. Use Book to put this vehicle on a tasking,
+                servicing or maintenance on dates.
               </Typography>
             ) : (
               <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
@@ -305,13 +407,25 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
             title="Details"
             action={
               onEdit && (
-                <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => onEdit(vehicle)}>
+                <Button
+                  size="small"
+                  startIcon={<EditOutlinedIcon />}
+                  onClick={() => onEdit(vehicle)}
+                >
                   Edit
                 </Button>
               )
             }
           >
-            <Box sx={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 2, rowGap: 0.5, fontSize: 14 }}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: "auto 1fr",
+                columnGap: 2,
+                rowGap: 0.5,
+                fontSize: 14,
+              }}
+            >
               <Typography variant="body2" sx={{ opacity: 0.7 }}>
                 Remarks
               </Typography>
@@ -323,7 +437,9 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
                   <Typography variant="body2" sx={{ opacity: 0.7 }}>
                     Managed by
                   </Typography>
-                  <Typography variant="body2">{vehicle.ownerName || "Unassigned"}</Typography>
+                  <Typography variant="body2">
+                    {vehicle.ownerName || "Unassigned"}
+                  </Typography>
                 </>
               )}
               <Typography variant="body2" sx={{ opacity: 0.7 }}>
@@ -342,7 +458,13 @@ const VehicleDetailDialog = ({ vehicle: given, onClose, onEdit }) => {
           </Button>
         </DialogActions>
       </Dialog>
-      {booking && <EventDialog key={booking.id ?? "new"} event={booking} onClose={() => setBooking(null)} />}
+      {booking && (
+        <EventDialog
+          key={booking.id ?? "new"}
+          event={booking}
+          onClose={() => setBooking(null)}
+        />
+      )}
     </>
   );
 };

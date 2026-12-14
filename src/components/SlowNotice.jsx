@@ -17,7 +17,8 @@ export default function SlowNotice() {
           </Button>
         }
       >
-        Still loading - the server is waking up. This usually takes a few seconds.
+        Still loading - the server is waking up. This usually takes a few
+        seconds.
       </Alert>
     </Collapse>
   );

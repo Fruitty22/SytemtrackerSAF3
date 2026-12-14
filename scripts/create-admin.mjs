@@ -12,23 +12,38 @@ import { fileStore, supabaseStore } from "../server/store.js";
 import { hashPassword } from "../server/auth.js";
 
 const [usernameArg, password, nameArg] = process.argv.slice(2);
-const username = String(usernameArg ?? "").trim().toLowerCase();
+const username = String(usernameArg ?? "")
+  .trim()
+  .toLowerCase();
 if (!/^[a-z0-9._-]{2,32}$/.test(username) || !password) {
-  console.error('Usage: node scripts/create-admin.mjs <username> <password> "<Display Name>"');
-  console.error("Username: 2-32 letters, numbers, dot, dash or underscore. Password: at least 6 characters.");
+  console.error(
+    'Usage: node scripts/create-admin.mjs <username> <password> "<Display Name>"',
+  );
+  console.error(
+    "Username: 2-32 letters, numbers, dot, dash or underscore. Password: at least 6 characters.",
+  );
   process.exit(1);
 }
 if (password.length < 6) {
   console.error("The password must be at least 6 characters.");
   process.exit(1);
 }
-const name = String(nameArg ?? username).trim().slice(0, 60);
+const name = String(nameArg ?? username)
+  .trim()
+  .slice(0, 60);
 
 const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+const key =
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const store =
-  url && key ? supabaseStore({ url, key }) : fileStore(path.resolve(process.env.FLEET_DB || "server/data/db.json"));
-console.log(url && key ? `Using the cloud database at ${url}` : "Using the local server/data/db.json");
+  url && key
+    ? supabaseStore({ url, key })
+    : fileStore(path.resolve(process.env.FLEET_DB || "server/data/db.json"));
+console.log(
+  url && key
+    ? `Using the cloud database at ${url}`
+    : "Using the local server/data/db.json",
+);
 
 for (let attempt = 1; attempt <= 5; attempt += 1) {
   const { data, version } = await store.load();
@@ -39,7 +54,9 @@ for (let attempt = 1; attempt <= 5; attempt += 1) {
     if (nameArg) existing.name = name;
     action = `Reset the password of "${username}" and made it Admin`;
   } else {
-    const clash = data.users.find((u) => u.name.toLowerCase() === name.toLowerCase());
+    const clash = data.users.find(
+      (u) => u.name.toLowerCase() === name.toLowerCase(),
+    );
     data.users.push({
       id: crypto.randomUUID(),
       username,
@@ -56,10 +73,16 @@ for (let attempt = 1; attempt <= 5; attempt += 1) {
   data.sessions = (data.sessions ?? []).filter((s) => s.userId !== user.id);
 
   if (await store.save(data, version)) {
-    console.log(`${action}. Log in with username "${username}" and your password.`);
-    console.log(`Accounts now: ${data.users.map((u) => `${u.username} (${u.role})`).join(", ")}`);
+    console.log(
+      `${action}. Log in with username "${username}" and your password.`,
+    );
+    console.log(
+      `Accounts now: ${data.users.map((u) => `${u.username} (${u.role})`).join(", ")}`,
+    );
     process.exit(0);
   }
 }
-console.error("Someone was saving at the same moment 5 times in a row - run it again.");
+console.error(
+  "Someone was saving at the same moment 5 times in a row - run it again.",
+);
 process.exit(1);

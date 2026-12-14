@@ -13,7 +13,10 @@ export function verifyPassword(password, user) {
   if (!user?.salt || !user?.passwordHash) return false;
   const expected = Buffer.from(user.passwordHash, "hex");
   const actual = crypto.scryptSync(String(password), user.salt, KEY_LENGTH);
-  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+  return (
+    expected.length === actual.length &&
+    crypto.timingSafeEqual(expected, actual)
+  );
 }
 
 // The browser keeps the token; the database only keeps its SHA-256 hash, so a

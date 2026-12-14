@@ -1,7 +1,11 @@
 // Shared look for every DataGrid (colours come from theme.js)
 export const gridSx = (colors) => ({
   "& .MuiDataGrid-root": { border: "none" },
-  "& .MuiDataGrid-cell": { borderBottom: "none", display: "flex", alignItems: "center" },
+  "& .MuiDataGrid-cell": {
+    borderBottom: "none",
+    display: "flex",
+    alignItems: "center",
+  },
   "& .MuiDataGrid-columnHeaders": { borderBottom: "none" },
   "& .MuiDataGrid-footerContainer": {
     borderTop: "none",

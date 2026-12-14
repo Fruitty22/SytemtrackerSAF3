@@ -1,7 +1,11 @@
 // What the assistant knows about the app: every page and how to use it.
 // Keep this in step with the app when you add or change a page - the
 // assistant only knows what is written here (plus the live data it looks up).
-import { DEPLOY_LABELS, DEPLOYED_FIELDS, SCHEDULE_KINDS } from "../shared/config.js";
+import {
+  DEPLOY_LABELS,
+  DEPLOYED_FIELDS,
+  SCHEDULE_KINDS,
+} from "../shared/config.js";
 
 export const HELP_GUIDE = `
 # Fleet Admin Dashboard - user guide

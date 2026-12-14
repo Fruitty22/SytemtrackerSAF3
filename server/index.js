@@ -33,12 +33,16 @@ const MIME = {
 function serveStatic(req, res) {
   if (!fs.existsSync(INDEX)) {
     res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-    return res.end("No build found. Run `npm run build` first, then `npm start`.");
+    return res.end(
+      "No build found. Run `npm run build` first, then `npm start`.",
+    );
   }
 
   let pathname = "/";
   try {
-    pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    pathname = decodeURIComponent(
+      new URL(req.url, "http://localhost").pathname,
+    );
   } catch {
     /* fall back to index.html */
   }
@@ -50,7 +54,8 @@ function serveStatic(req, res) {
   }
 
   const headers = {
-    "Content-Type": MIME[path.extname(file).toLowerCase()] ?? "application/octet-stream",
+    "Content-Type":
+      MIME[path.extname(file).toLowerCase()] ?? "application/octet-stream",
     "X-Content-Type-Options": "nosniff",
     // built assets have a content hash in their name, so they can be cached
     "Cache-Control": file.includes(`${path.sep}assets${path.sep}`)

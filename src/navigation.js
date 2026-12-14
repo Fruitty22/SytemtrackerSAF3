@@ -134,5 +134,7 @@ export const canOpen = (user, key, features = {}) => {
   const item = navItems.find((i) => i.key === key);
   if (!user || !item?.roles.includes(user.role)) return false;
   if (item.nodes && !item.nodes.includes(nodeStore.get())) return false;
-  return !item.feature || features[item.feature] !== false || user.role === "admin";
+  return (
+    !item.feature || features[item.feature] !== false || user.role === "admin"
+  );
 };

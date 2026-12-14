@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api, nodeStore, tokenStore } from "../api/client";
 import { MAIN_NODE, nodeByKey } from "../../shared/nodes.js";
 
@@ -23,7 +31,9 @@ export function AuthProvider({ children }) {
     if (busy.current) return;
     busy.current = true;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     try {
       setTransition({ to, phase: "cover" });
       await wait(reduced ? 0 : 380);
@@ -74,14 +84,24 @@ export function AuthProvider({ children }) {
   // Both throw an ApiError with a readable message when they fail.
   const login = useCallback(
     async (username, password) =>
-      startSession(await api("/auth/login", { method: "POST", body: { username, password } })),
-    [startSession]
+      startSession(
+        await api("/auth/login", {
+          method: "POST",
+          body: { username, password },
+        }),
+      ),
+    [startSession],
   );
 
   const signup = useCallback(
     async ({ username, name, password }) =>
-      startSession(await api("/auth/signup", { method: "POST", body: { username, name, password } })),
-    [startSession]
+      startSession(
+        await api("/auth/signup", {
+          method: "POST",
+          body: { username, name, password },
+        }),
+      ),
+    [startSession],
   );
 
   const logout = useCallback(async () => {
@@ -96,20 +116,29 @@ export function AuthProvider({ children }) {
 
   const changePassword = useCallback(
     (currentPassword, newPassword) =>
-      api("/auth/password", { method: "POST", body: { currentPassword, newPassword } }),
-    []
+      api("/auth/password", {
+        method: "POST",
+        body: { currentPassword, newPassword },
+      }),
+    [],
   );
 
   // Change your own username / display name; the new details show everywhere
   const updateProfile = useCallback(async (changes) => {
-    const { user: updated } = await api("/auth/me", { method: "PATCH", body: changes });
+    const { user: updated } = await api("/auth/me", {
+      method: "PATCH",
+      body: changes,
+    });
     setUser(updated);
     return updated;
   }, []);
 
   // "This worksheet is mine": links it to you and moves its vehicles to you
   const claimSheet = useCallback(async (sheet) => {
-    const { user: updated, moved } = await api("/sheets/claim", { method: "POST", body: { sheet } });
+    const { user: updated, moved } = await api("/sheets/claim", {
+      method: "POST",
+      body: { sheet },
+    });
     setUser(updated); // also reloads the vehicle list
     return moved;
   }, []);
@@ -127,7 +156,7 @@ export function AuthProvider({ children }) {
         nodeStore.set(key);
         setNode(nodeByKey(key));
       }),
-    [runTransition]
+    [runTransition],
   );
 
   // Back to the node picker. A node's own account is logged out (it only
@@ -140,7 +169,7 @@ export function AuthProvider({ children }) {
         setUser(null);
         setNode(null);
       }),
-    [user, runTransition]
+    [user, runTransition],
   );
 
   // Super Admin: go to another node (same login), without reloading the page:
@@ -158,7 +187,7 @@ export function AuthProvider({ children }) {
           window.location.assign("/"); // fall back to a full reload
         }
       }),
-    [runTransition]
+    [runTransition],
   );
 
   const value = useMemo(
@@ -180,7 +209,22 @@ export function AuthProvider({ children }) {
       logout,
       changePassword,
     }),
-    [user, node, chooseNode, leaveNode, switchNode, transition, checking, login, signup, logout, changePassword, updateProfile, reloadUser, claimSheet]
+    [
+      user,
+      node,
+      chooseNode,
+      leaveNode,
+      switchNode,
+      transition,
+      checking,
+      login,
+      signup,
+      logout,
+      changePassword,
+      updateProfile,
+      reloadUser,
+      claimSheet,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

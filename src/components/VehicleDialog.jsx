@@ -23,7 +23,7 @@ const VehicleDialog = ({ vehicle, defaultType = "", onClose, onSaved }) => {
   const [form, setForm] = useState({
     mid: vehicle?.mid ?? "",
     type: vehicle?.type ?? defaultType,
-    ownerId: vehicle ? vehicle.ownerId ?? UNASSIGNED : user.id,
+    ownerId: vehicle ? (vehicle.ownerId ?? UNASSIGNED) : user.id,
     remarks: vehicle?.remarks ?? "",
   });
   const [error, setError] = useState("");
@@ -55,8 +55,17 @@ const VehicleDialog = ({ vehicle, defaultType = "", onClose, onSaved }) => {
   return (
     <Dialog open onClose={busy ? undefined : onClose} maxWidth="xs" fullWidth>
       <form onSubmit={submit}>
-        <DialogTitle>{creating ? "Add vehicle" : `Edit vehicle ${vehicle.mid}`}</DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "8px !important" }}>
+        <DialogTitle>
+          {creating ? "Add vehicle" : `Edit vehicle ${vehicle.mid}`}
+        </DialogTitle>
+        <DialogContent
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+            pt: "8px !important",
+          }}
+        >
           <TextField
             label="MID number"
             value={form.mid}
@@ -73,10 +82,16 @@ const VehicleDialog = ({ vehicle, defaultType = "", onClose, onSaved }) => {
             forcePopupIcon
             options={vehicleTypes}
             value={form.type || null}
-            onChange={(_, value) => setForm((f) => ({ ...f, type: value ?? "" }))}
+            onChange={(_, value) =>
+              setForm((f) => ({ ...f, type: value ?? "" }))
+            }
             inputValue={form.type}
-            onInputChange={(_, value) => setForm((f) => ({ ...f, type: value }))}
-            slotProps={{ listbox: { sx: { maxHeight: { xs: "36vh", sm: 320 } } } }}
+            onInputChange={(_, value) =>
+              setForm((f) => ({ ...f, type: value }))
+            }
+            slotProps={{
+              listbox: { sx: { maxHeight: { xs: "36vh", sm: 320 } } },
+            }}
             renderInput={(params) => (
               <TextField
                 {...params}
@@ -85,7 +100,11 @@ const VehicleDialog = ({ vehicle, defaultType = "", onClose, onSaved }) => {
                 helperText="Pick from the list or type a new one"
                 slotProps={{
                   ...params.slotProps,
-                  htmlInput: { ...params.slotProps?.htmlInput, autoCapitalize: "characters", autoComplete: "off" },
+                  htmlInput: {
+                    ...params.slotProps?.htmlInput,
+                    autoCapitalize: "characters",
+                    autoComplete: "off",
+                  },
                 }}
               />
             )}

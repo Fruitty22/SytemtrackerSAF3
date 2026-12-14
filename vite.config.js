@@ -25,7 +25,10 @@ function fleetApi() {
 export default defineConfig(({ mode }) => {
   // .env / .env.local settings (SUPABASE_URL, ANTHROPIC_API_KEY...) for the API.
   // Only the server sees them; the browser only ever gets VITE_... variables.
-  Object.assign(process.env, { ...loadEnv(mode, process.cwd(), ""), ...process.env });
+  Object.assign(process.env, {
+    ...loadEnv(mode, process.cwd(), ""),
+    ...process.env,
+  });
   return config;
 });
 

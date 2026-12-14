@@ -1,4 +1,10 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 
 // Look-and-feel choices each person makes for themselves (account menu).
 // Kept in this browser only; nothing goes to the server.
@@ -8,7 +14,10 @@ const KEY = "argus.prefs";
 
 const reducedTransparency = () => {
   try {
-    return window.matchMedia?.("(prefers-reduced-transparency: reduce)").matches ?? false;
+    return (
+      window.matchMedia?.("(prefers-reduced-transparency: reduce)").matches ??
+      false
+    );
   } catch {
     return false;
   }
@@ -17,7 +26,10 @@ const reducedTransparency = () => {
 const read = () => {
   const defaults = { glass: !reducedTransparency(), colorLabels: true };
   try {
-    return { ...defaults, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}) };
+    return {
+      ...defaults,
+      ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}),
+    };
   } catch {
     return defaults; // storage blocked: defaults every visit
   }
@@ -29,7 +41,10 @@ export function PrefsProvider({ children }) {
   const [prefs, setPrefs] = useState(read);
   const set = useCallback((name, value) => {
     setPrefs((p) => {
-      const next = { ...p, [name]: typeof value === "function" ? value(p[name]) : value };
+      const next = {
+        ...p,
+        [name]: typeof value === "function" ? value(p[name]) : value,
+      };
       try {
         localStorage.setItem(KEY, JSON.stringify(next));
       } catch {
@@ -44,9 +59,17 @@ export function PrefsProvider({ children }) {
       toggleGlass: () => set("glass", (v) => !v),
       toggleColorLabels: () => set("colorLabels", (v) => !v),
     }),
-    [prefs, set]
+    [prefs, set],
   );
-  return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
+  return (
+    <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>
+  );
 }
 
-export const usePrefs = () => useContext(PrefsContext) ?? { glass: false, colorLabels: true, toggleGlass() {}, toggleColorLabels() {} };
+export const usePrefs = () =>
+  useContext(PrefsContext) ?? {
+    glass: false,
+    colorLabels: true,
+    toggleGlass() {},
+    toggleColorLabels() {},
+  };

@@ -12,9 +12,25 @@
 
 // In TASKING / SELF DRIVE / TLOAN / OVERSEAS / ICT / STANDBY / WORKSHOP...,
 // these mean "no" - the vehicle is NOT on that. They never block.
-export const NO_VALUES = ["N", "NO", "NIL", "NA", "N/A", "N.A.", "-", "--", "NONE", "NOT APPLICABLE", "0", "FALSE"];
+export const NO_VALUES = [
+  "N",
+  "NO",
+  "NIL",
+  "NA",
+  "N/A",
+  "N.A.",
+  "-",
+  "--",
+  "NONE",
+  "NOT APPLICABLE",
+  "0",
+  "FALSE",
+];
 
-const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const clean = (value) =>
+  String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 export const isNoValue = (value) => {
   const text = clean(value).toUpperCase();
@@ -22,7 +38,8 @@ export const isNoValue = (value) => {
 };
 
 // A blocked field's value as stored: "" for the no-values
-export const cleanBlockValue = (value) => (isNoValue(value) ? "" : clean(value));
+export const cleanBlockValue = (value) =>
+  isNoValue(value) ? "" : clean(value);
 
 // ---------------------------------------------------------------- Y / N items
 
@@ -55,16 +72,25 @@ export const DEFAULT_ITEM_MEANINGS = {
   X: "", // e.g. staff cars with X for IVC: they don't have one (change it if X means faulty)
 };
 
-export const MEANING_LABELS = { Y: "Y (passes)", N: "N (fails)", "": "Not applicable" };
+export const MEANING_LABELS = {
+  Y: "Y (passes)",
+  N: "N (fails)",
+  "": "Not applicable",
+};
 
 // { value -> meaning } as saved by the Admin, on top of the defaults
-export const itemMeanings = (saved = {}) => ({ ...DEFAULT_ITEM_MEANINGS, ...saved });
+export const itemMeanings = (saved = {}) => ({
+  ...DEFAULT_ITEM_MEANINGS,
+  ...saved,
+});
 
 // "good " -> "Y", "N/A" -> "", "LOCK" -> undefined (unknown)
 export function itemLevel(value, meanings = DEFAULT_ITEM_MEANINGS) {
   const text = clean(value).toUpperCase();
   if (!text) return "";
-  return Object.prototype.hasOwnProperty.call(meanings, text) ? meanings[text] : undefined;
+  return Object.prototype.hasOwnProperty.call(meanings, text)
+    ? meanings[text]
+    : undefined;
 }
 
 // ---------------------------------------------------------------- SVC STATUS
@@ -72,9 +98,16 @@ export function itemLevel(value, meanings = DEFAULT_ITEM_MEANINGS) {
 // The app's own SVC STATUS values (stored in the blocked field "SVC STATUS";
 // blank = deployable). Anything else a commander typed is kept as it is.
 export const SVC_STATUS_FIELD = "SVC STATUS";
-export const SVC_STATUS_OPTIONS = ["VOR", "WORKSHOP", "NOT DEPLOYABLE", "MAINTENANCE", "PENDING AVI"];
+export const SVC_STATUS_OPTIONS = [
+  "VOR",
+  "WORKSHOP",
+  "NOT DEPLOYABLE",
+  "MAINTENANCE",
+  "PENDING AVI",
+];
 
-const STATUS_OK = /^(DEPLOYABLE|DEPLOYED|AVA|AVAILABLE|YES|Y|OK|SVC|SERVICEABLE|S|GOOD|READY|NIL|-)$/;
+const STATUS_OK =
+  /^(DEPLOYABLE|DEPLOYED|AVA|AVAILABLE|YES|Y|OK|SVC|SERVICEABLE|S|GOOD|READY|NIL|-)$/;
 
 // Commander's SVC STATUS text -> { ok: true } or { value: "VOR" } or { loan: "LOANED OUT" }
 export function statusFromText(raw) {
@@ -83,7 +116,11 @@ export function statusFromText(raw) {
   if (STATUS_OK.test(text)) return { ok: true };
   if (/\bVOR\b/.test(text)) return { value: "VOR" };
   if (/W\/?\s*SHOP|WORKSHOP|WKSP|WSKP/.test(text)) return { value: "WORKSHOP" };
-  if (/^(NO|N|NOT DEPLOYABLE|NON[- ]?DEPLOYABLE|U\/?S|UNSERVICEABLE|NOT AVA(ILABLE)?)$/.test(text))
+  if (
+    /^(NO|N|NOT DEPLOYABLE|NON[- ]?DEPLOYABLE|U\/?S|UNSERVICEABLE|NOT AVA(ILABLE)?)$/.test(
+      text,
+    )
+  )
     return { value: "NOT DEPLOYABLE" };
   if (/MAINT/.test(text)) return { value: "MAINTENANCE" };
   if (/LOAN/.test(text)) return { loan: clean(raw).toUpperCase() };
@@ -96,9 +133,13 @@ export function statusFromText(raw) {
 //   "black"  the row is crossed out (the vehicle moved to another sheet)
 //   null     white / grey / no colour
 export function colourMeaning(rgb) {
-  const hex = String(rgb ?? "").replace(/^#/, "").slice(-6);
+  const hex = String(rgb ?? "")
+    .replace(/^#/, "")
+    .slice(-6);
   if (!/^[0-9a-f]{6}$/i.test(hex)) return null;
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = [0, 2, 4].map(
+    (i) => parseInt(hex.slice(i, i + 2), 16) / 255,
+  );
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const light = (max + min) / 2;
@@ -115,14 +156,32 @@ export function colourMeaning(rgb) {
 }
 
 // "27 Feb 25", "13/Oct/2026", "5 March 26", "14/10/2026", "2026-10-14" -> "2026-10-14" (or "")
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const MONTHS = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
 export function looseDate(raw) {
   const text = clean(raw).toUpperCase();
   if (!text) return "";
   const year = (y) => (y.length <= 2 ? 2000 + Number(y) : Number(y));
   const iso = (y, m, d) => {
     const date = new Date(y, m - 1, d);
-    if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return "";
+    if (
+      date.getFullYear() !== y ||
+      date.getMonth() !== m - 1 ||
+      date.getDate() !== d
+    )
+      return "";
     return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
   };
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
@@ -137,7 +196,8 @@ export function looseDate(raw) {
   return "";
 }
 
-const shortDate = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : "");
+const shortDate = (iso) =>
+  iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : "";
 
 // The vehicle's SVC STATUS from everything on its row, in this order:
 //   1. the words in SVC STATUS ("VOR", "Deployable", "YES", "WORKSHOP"...)
@@ -149,25 +209,42 @@ const shortDate = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.
 //   value      what goes in SVC STATUS ("" = deployable)
 //   loan       "LOANED OUT" etc. -> put in TLOAN (deployed)
 //   sheetSays  the commander's own verdict, for the "sheet says / app says" check
-export function readStatus({ text, colour, vorIn, vorOut, midColour, remarks }) {
+export function readStatus({
+  text,
+  colour,
+  vorIn,
+  vorOut,
+  midColour,
+  remarks,
+}) {
   const vorNote = () => {
     const inText = clean(vorIn);
     const outText = clean(vorOut);
     const inDate = looseDate(inText);
     const outDate = looseDate(outText);
     const parts = [];
-    if (inText) parts.push(`VOR date in: ${inDate ? shortDate(inDate) : inText}`);
-    if (outText) parts.push(`date out: ${outDate ? shortDate(outDate) : outText}`);
+    if (inText)
+      parts.push(`VOR date in: ${inDate ? shortDate(inDate) : inText}`);
+    if (outText)
+      parts.push(`date out: ${outDate ? shortDate(outDate) : outText}`);
     return parts.join(", ");
   };
 
   const fromText = statusFromText(text);
   const vorMarked = !!clean(vorIn) || isCyan(midColour);
-  if (fromText?.ok) return { value: "", sheetSays: "ok", from: `SVC STATUS "${clean(text)}"` };
-  if (fromText?.loan) return { value: "", loan: fromText.loan, sheetSays: "ok", from: `SVC STATUS "${clean(text)}"` };
+  if (fromText?.ok)
+    return { value: "", sheetSays: "ok", from: `SVC STATUS "${clean(text)}"` };
+  if (fromText?.loan)
+    return {
+      value: "",
+      loan: fromText.loan,
+      sheetSays: "ok",
+      from: `SVC STATUS "${clean(text)}"`,
+    };
   if (fromText?.value) {
     // "NO" on a vehicle the sheet also marks as VOR -> VOR
-    const value = fromText.value === "NOT DEPLOYABLE" && vorMarked ? "VOR" : fromText.value;
+    const value =
+      fromText.value === "NOT DEPLOYABLE" && vorMarked ? "VOR" : fromText.value;
     return {
       value,
       sheetSays: "out",
@@ -177,7 +254,12 @@ export function readStatus({ text, colour, vorIn, vorOut, midColour, remarks }) 
   }
 
   const fromColour = colourMeaning(colour);
-  if (fromColour === "ok") return { value: "", sheetSays: "ok", from: "SVC STATUS coloured green / blue" };
+  if (fromColour === "ok")
+    return {
+      value: "",
+      sheetSays: "ok",
+      from: "SVC STATUS coloured green / blue",
+    };
   if (fromColour === "out") {
     return {
       value: vorMarked ? "VOR" : "NOT DEPLOYABLE",
@@ -187,18 +269,35 @@ export function readStatus({ text, colour, vorIn, vorOut, midColour, remarks }) 
     };
   }
 
-  if (clean(vorIn)) return { value: "VOR", sheetSays: "out", from: "VOR- DATE IN filled in", note: vorNote() };
-  if (isCyan(midColour)) return { value: "VOR", sheetSays: "out", from: "MID cell coloured cyan (VOR)", note: vorNote() };
-  if (/^VOR\b/i.test(clean(remarks))) return { value: "VOR", sheetSays: "out", from: 'Remarks "VOR"' };
+  if (clean(vorIn))
+    return {
+      value: "VOR",
+      sheetSays: "out",
+      from: "VOR- DATE IN filled in",
+      note: vorNote(),
+    };
+  if (isCyan(midColour))
+    return {
+      value: "VOR",
+      sheetSays: "out",
+      from: "MID cell coloured cyan (VOR)",
+      note: vorNote(),
+    };
+  if (/^VOR\b/i.test(clean(remarks)))
+    return { value: "VOR", sheetSays: "out", from: 'Remarks "VOR"' };
   // nothing in SVC STATUS, but Remarks say "AVA" / "Deployable": only used to
   // compare with what the app works out (the import's "sheet says" check)
-  if (STATUS_OK.test(clean(remarks).toUpperCase()) && clean(remarks)) return { value: "", sheetSays: "ok", from: "" };
+  if (STATUS_OK.test(clean(remarks).toUpperCase()) && clean(remarks))
+    return { value: "", sheetSays: "ok", from: "" };
   return { value: "", sheetSays: "", from: "" };
 }
 
 // the sheets mark VOR vehicles by colouring the MID cell cyan (00FFFF)
 export function isCyan(rgb) {
-  const hex = String(rgb ?? "").replace(/^#/, "").slice(-6).toUpperCase();
+  const hex = String(rgb ?? "")
+    .replace(/^#/, "")
+    .slice(-6)
+    .toUpperCase();
   if (!/^[0-9A-F]{6}$/.test(hex)) return false;
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return r < 90 && g > 200 && b > 200;

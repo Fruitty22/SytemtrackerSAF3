@@ -50,10 +50,18 @@ const ChangePasswordDialog = ({ open, onClose }) => {
     <Dialog open={open} onClose={close} maxWidth="xs" fullWidth>
       <form onSubmit={submit}>
         <DialogTitle>Change password</DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "8px !important" }}>
+        <DialogContent
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+            pt: "8px !important",
+          }}
+        >
           {done ? (
             <Alert severity="success">
-              Password changed. Any other devices using this account have been logged out.
+              Password changed. Any other devices using this account have been
+              logged out.
             </Alert>
           ) : (
             <>

@@ -32,7 +32,9 @@ export function blocksVehicle(field, value) {
   if (field.name === SVC_STATUS_FIELD && statusFromText(text)?.ok) return false;
   if (!field.blockValues) return true;
   // like the macro: VOR STATUS blocks when the value CONTAINS an X ("X", "X 22/9")
-  return field.blockValues.some((b) => text.toUpperCase().includes(b.toUpperCase()));
+  return field.blockValues.some((b) =>
+    text.toUpperCase().includes(b.toUpperCase()),
+  );
 }
 
 // A dated entry (ICT) only counts between its From and Until dates, both
@@ -54,7 +56,9 @@ export function disregardsFor(disregards, type) {
   if (disregards?.[type]) return disregards[type];
   const key = normalizeTitle(type);
   if (!key) return [];
-  const match = Object.keys(disregards ?? {}).find((t) => normalizeTitle(t) === key);
+  const match = Object.keys(disregards ?? {}).find(
+    (t) => normalizeTitle(t) === key,
+  );
   return match ? disregards[match] : [];
 }
 
@@ -65,7 +69,12 @@ export function disregardsFor(disregards, type) {
 // `scheduled` = calendar bookings that are on TODAY for this vehicle (see
 // shared/schedule.js). A tasking booking counts like TASKING (so it can be
 // ignored the same way); servicing / maintenance bookings always count.
-export function deployability(vehicle, disregards = {}, scheduled = [], today = isoDate()) {
+export function deployability(
+  vehicle,
+  disregards = {},
+  scheduled = [],
+  today = isoDate(),
+) {
   const byType = new Set(disregardsFor(disregards, vehicle.type));
   const byVehicle = new Set(vehicle.ignoredBlocks ?? []);
 
@@ -77,7 +86,11 @@ export function deployability(vehicle, disregards = {}, scheduled = [], today = 
     const from = record?.from || "";
     const until = record?.until || "";
     const window = blockWindow(record, today);
-    const ignoredBy = byVehicle.has(field.name) ? "vehicle" : byType.has(field.name) ? "type" : null;
+    const ignoredBy = byVehicle.has(field.name)
+      ? "vehicle"
+      : byType.has(field.name)
+        ? "type"
+        : null;
     const counted = !ignoredBy;
     return {
       field: field.name,
@@ -95,7 +108,13 @@ export function deployability(vehicle, disregards = {}, scheduled = [], today = 
     const value = vehicle.maintenance?.[field]?.level ?? "";
     const ignoredBy = byType.has(field) ? "type" : null;
     const counted = !ignoredBy;
-    return { field, value, counted, ignoredBy, blocks: counted && isProblemLevel(value) };
+    return {
+      field,
+      value,
+      counted,
+      ignoredBy,
+      blocks: counted && isProblemLevel(value),
+    };
   });
 
   const scheduleRows = scheduled
@@ -103,10 +122,27 @@ export function deployability(vehicle, disregards = {}, scheduled = [], today = 
     .map((e) => {
       const kind = kindOf(e.kind);
       const field = eventField(e);
-      const value = String((kind.key === "tasking" ? e.tasking || e.title : e.title) ?? "").trim() || kind.label.toUpperCase();
+      const value =
+        String(
+          (kind.key === "tasking" ? e.tasking || e.title : e.title) ?? "",
+        ).trim() || kind.label.toUpperCase();
       const ignoredBy =
-        kind.key === "tasking" ? (byVehicle.has(field) ? "vehicle" : byType.has(field) ? "type" : null) : null;
-      return { field, value, counted: !ignoredBy, ignoredBy, blocks: !ignoredBy, eventId: e.id, event: e };
+        kind.key === "tasking"
+          ? byVehicle.has(field)
+            ? "vehicle"
+            : byType.has(field)
+              ? "type"
+              : null
+          : null;
+      return {
+        field,
+        value,
+        counted: !ignoredBy,
+        ignoredBy,
+        blocks: !ignoredBy,
+        eventId: e.id,
+        event: e,
+      };
     });
 
   const reasons = [
@@ -114,7 +150,9 @@ export function deployability(vehicle, disregards = {}, scheduled = [], today = 
     ...scheduleRows
       .filter((r) => r.blocks)
       .map(({ event, ...r }) => ({ ...r, kind: "block", scheduled: true })),
-    ...itemRows.filter((r) => r.blocks).map((r) => ({ ...r, kind: "maintenance" })),
+    ...itemRows
+      .filter((r) => r.blocks)
+      .map((r) => ({ ...r, kind: "maintenance" })),
   ];
   const ava = reasons.length === 0;
   // status, strongest first:
@@ -126,11 +164,23 @@ export function deployability(vehicle, disregards = {}, scheduled = [], today = 
   //                  as a reason, but the vehicle is out on the job
   //   "unavailable"  only maintenance items at N
   //   "available"    nothing at all
-  const deployedBy = reasons.filter((r) => r.kind === "block" && DEPLOYED_FIELDS.includes(r.field));
-  const heldBack = reasons.some((r) => r.kind === "block" && !DEPLOYED_FIELDS.includes(r.field));
-  const status = ava ? "available" : heldBack ? "unavailable" : deployedBy.length ? "deployed" : "unavailable";
+  const deployedBy = reasons.filter(
+    (r) => r.kind === "block" && DEPLOYED_FIELDS.includes(r.field),
+  );
+  const heldBack = reasons.some(
+    (r) => r.kind === "block" && !DEPLOYED_FIELDS.includes(r.field),
+  );
+  const status = ava
+    ? "available"
+    : heldBack
+      ? "unavailable"
+      : deployedBy.length
+        ? "deployed"
+        : "unavailable";
   // the TASKING value when the vehicle is on a (counted) tasking, else ""
-  const tasking = reasons.find((r) => r.kind === "block" && r.field === "TASKING")?.value ?? "";
+  const tasking =
+    reasons.find((r) => r.kind === "block" && r.field === "TASKING")?.value ??
+    "";
   return { ava, status, tasking, reasons, blockRows, itemRows, scheduleRows };
 }
 
@@ -147,7 +197,8 @@ export const STATUS_STYLE = {
 export const hasBlockRecord = (vehicle) => {
   const today = isoDate();
   return Object.values(vehicle.blocks ?? {}).some(
-    (entry) => String(entry?.value ?? "").trim() && blockWindow(entry, today) === "on"
+    (entry) =>
+      String(entry?.value ?? "").trim() && blockWindow(entry, today) === "on",
   );
 };
 
@@ -155,21 +206,39 @@ export const hasBlockRecord = (vehicle) => {
 const shortDate = (iso, withYear = true) => {
   const [y, m, d] = String(iso).split("-").map(Number);
   if (!y || !m || !d) return String(iso);
-  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
+  const month = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ][m - 1];
   return withYear ? `${d} ${month} ${y}` : `${d} ${month}`;
 };
 export function blockDatesText(record) {
   const from = record?.from || "";
   const until = record?.until || "";
-  if (from && until) return `${shortDate(from, from.slice(0, 4) !== until.slice(0, 4))} - ${shortDate(until)}`;
+  if (from && until)
+    return `${shortDate(from, from.slice(0, 4) !== until.slice(0, 4))} - ${shortDate(until)}`;
   if (from) return `from ${shortDate(from)}`;
   if (until) return `until ${shortDate(until)}`;
   return "";
 }
 
 export const statusLabel = (status) =>
-  ({ available: DEPLOY_LABELS.yes, deployed: DEPLOY_LABELS.deployed, unavailable: DEPLOY_LABELS.no })[status] ??
-  status;
+  ({
+    available: DEPLOY_LABELS.yes,
+    deployed: DEPLOY_LABELS.deployed,
+    unavailable: DEPLOY_LABELS.no,
+  })[status] ?? status;
 
 // "TASKING: XCA" / "AIRCON (N)" - one reason as text
-export const reasonText = (r) => (r.kind === "maintenance" ? `${r.field} (N)` : `${r.field}: ${r.value}`);
+export const reasonText = (r) =>
+  r.kind === "maintenance" ? `${r.field} (N)` : `${r.field}: ${r.value}`;

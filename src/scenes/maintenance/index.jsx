@@ -24,7 +24,10 @@ import PageTip from "../../components/PageTip";
 import { tokens } from "../../theme";
 import { useVehicles } from "../../data/VehiclesContext";
 import { formatDateTime, issueCount, recordCount } from "../../utils/vehicle";
-import { MAINTENANCE_FIELDS, MAINTENANCE_LEVELS } from "../../../shared/config.js";
+import {
+  MAINTENANCE_FIELDS,
+  MAINTENANCE_LEVELS,
+} from "../../../shared/config.js";
 
 // The items in four groups, so the list is scanned as four short sections.
 // Any item not named here (e.g. added later in Manage Criteria) goes under "Other".
@@ -36,7 +39,10 @@ const GROUPS = [
 ];
 const named = new Set(GROUPS.flatMap(([, items]) => items));
 const MAINTENANCE_GROUPS = [
-  ...GROUPS.map(([name, items]) => ({ name, items: items.filter((f) => MAINTENANCE_FIELDS.includes(f)) })),
+  ...GROUPS.map(([name, items]) => ({
+    name,
+    items: items.filter((f) => MAINTENANCE_FIELDS.includes(f)),
+  })),
   { name: "Other", items: MAINTENANCE_FIELDS.filter((f) => !named.has(f)) },
 ].filter((g) => g.items.length);
 import { disregardsFor } from "../../../shared/deployability.js";
@@ -85,18 +91,26 @@ const MaintenanceEditor = ({ vehicle }) => {
   };
 
   const apply = async () => {
-    const changes = Object.fromEntries(selected.map((f) => [f, { level, remark }]));
-    const ok = await save(changes, `${selected.length} field(s) set to ${level}.`);
+    const changes = Object.fromEntries(
+      selected.map((f) => [f, { level, remark }]),
+    );
+    const ok = await save(
+      changes,
+      `${selected.length} field(s) set to ${level}.`,
+    );
     if (ok) {
       setSelected([]);
       setRemark("");
     }
   };
 
-  const clearOne = (field) => save({ [field]: null }, `${field} record cleared.`);
+  const clearOne = (field) =>
+    save({ [field]: null }, `${field} record cleared.`);
 
   const clearAll = async () => {
-    const changes = Object.fromEntries(Object.keys(records).map((f) => [f, null]));
+    const changes = Object.fromEntries(
+      Object.keys(records).map((f) => [f, null]),
+    );
     if (!(await save(changes, "All maintenance records cleared."))) {
       throw new Error("Couldn't clear the records.");
     }
@@ -109,16 +123,24 @@ const MaintenanceEditor = ({ vehicle }) => {
       <Typography>
         {recordCount(vehicle)} of {MAINTENANCE_FIELDS.length} items filled in
         {issueCount(vehicle) > 0 && ` · ${issueCount(vehicle)} marked N`}
-        {ignored.size > 0 && " · items marked “ignored” don't count for this vehicle type"}
+        {ignored.size > 0 &&
+          " · items marked “ignored” don't count for this vehicle type"}
       </Typography>
 
       <PageTip id="maintenance">
-        Tick the items, pick <b>Y</b> or <b>N</b> in the bar at the bottom, then press <b>Apply</b>.
+        Tick the items, pick <b>Y</b> or <b>N</b> in the bar at the bottom, then
+        press <b>Apply</b>.
       </PageTip>
 
-
-
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 1,
+        }}
+      >
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Select fields
         </Typography>
@@ -126,7 +148,9 @@ const MaintenanceEditor = ({ vehicle }) => {
           <Button
             size="small"
             color="inherit"
-            onClick={() => setSelected(allSelected ? [] : [...MAINTENANCE_FIELDS])}
+            onClick={() =>
+              setSelected(allSelected ? [] : [...MAINTENANCE_FIELDS])
+            }
           >
             {allSelected ? "Unselect all" : "Select all"}
           </Button>
@@ -142,91 +166,134 @@ const MaintenanceEditor = ({ vehicle }) => {
       </Box>
 
       {/* FIELD LIST */}
-      <List dense disablePadding sx={{ backgroundColor: "background.default", borderRadius: "4px" }}>
+      <List
+        dense
+        disablePadding
+        sx={{ backgroundColor: "background.default", borderRadius: "4px" }}
+      >
         {MAINTENANCE_GROUPS.map((group) => [
           <ListSubheader
             key={`h-${group.name}`}
             disableSticky
-            sx={{ bgcolor: "transparent", lineHeight: "32px", pt: 1, fontWeight: 800, letterSpacing: "0.08em", fontSize: 12, color: "secondary.main" }}
+            sx={{
+              bgcolor: "transparent",
+              lineHeight: "32px",
+              pt: 1,
+              fontWeight: 800,
+              letterSpacing: "0.08em",
+              fontSize: 12,
+              color: "secondary.main",
+            }}
           >
             {group.name.toUpperCase()}
-            <Box component="span" sx={{ ml: 1, opacity: 0.6, fontWeight: 500, letterSpacing: 0 }}>
+            <Box
+              component="span"
+              sx={{ ml: 1, opacity: 0.6, fontWeight: 500, letterSpacing: 0 }}
+            >
               {group.items.filter((f) => records[f]?.level === "N").length
                 ? `${group.items.filter((f) => records[f]?.level === "N").length} at N`
                 : ""}
             </Box>
           </ListSubheader>,
           ...group.items.map((field) => {
-          const record = records[field];
-          return (
-            <ListItem
-              key={field}
-              disablePadding
-              secondaryAction={
-                record && (
-                  <Tooltip title={`Clear ${field} record`}>
-                    <IconButton
-                      edge="end"
-                      disabled={busy}
-                      onClick={() => clearOne(field)}
-                      sx={{ ml: 2, width: 40, height: 40, border: 1, borderColor: "divider", color: "error.main" }}
-                    >
-                      <DeleteOutlineOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                )
-              }
-            >
-              <ListItemButton
-                onClick={() => toggle(field)}
-                sx={{
-                  gap: 1.5,
-                  pr: 9,
-                  minHeight: 48,
-                  // a counted item that's still blank glows red (disregarded items don't need filling in)
-                  ...(!record && !ignored.has(field)
-                    ? { bgcolor: "rgba(244,67,54,.08)", boxShadow: "inset 3px 0 0 #F44336, 0 0 10px rgba(244,67,54,.18)" }
-                    : {}),
-                }}
+            const record = records[field];
+            return (
+              <ListItem
+                key={field}
+                disablePadding
+                secondaryAction={
+                  record && (
+                    <Tooltip title={`Clear ${field} record`}>
+                      <IconButton
+                        edge="end"
+                        disabled={busy}
+                        onClick={() => clearOne(field)}
+                        sx={{
+                          ml: 2,
+                          width: 40,
+                          height: 40,
+                          border: 1,
+                          borderColor: "divider",
+                          color: "error.main",
+                        }}
+                      >
+                        <DeleteOutlineOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )
+                }
               >
-                <Checkbox edge="start" size="small" checked={selected.includes(field)} tabIndex={-1} sx={{ p: 0.5 }} />
-                <Box sx={{ minWidth: 170 }}>
-                  <Typography sx={{ fontWeight: 700 }}>{field}</Typography>
-                  {ignored.has(field) && (
-                    <Typography variant="caption" sx={{ color: "warning.main" }}>
-                      ignored for {vehicle.type}
-                    </Typography>
-                  )}
-                </Box>
-                <Box sx={{ minWidth: 90 }}>
-                  {record ? (
-                    <LevelChip level={record.level} />
-                  ) : ignored.has(field) ? (
-                    <Typography variant="body2" sx={{ opacity: 0.5 }}>
-                      blank
-                    </Typography>
-                  ) : (
-                    <Typography variant="body2" sx={{ color: "error.main", fontWeight: 700 }}>
-                      blank - needs Y / N
-                    </Typography>
-                  )}
-                </Box>
-                {record && (
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    {record.remark && (
-                      <Typography variant="body2" noWrap>
-                        {record.remark}
+                <ListItemButton
+                  onClick={() => toggle(field)}
+                  sx={{
+                    gap: 1.5,
+                    pr: 9,
+                    minHeight: 48,
+                    // a counted item that's still blank glows red (disregarded items don't need filling in)
+                    ...(!record && !ignored.has(field)
+                      ? {
+                          bgcolor: "rgba(244,67,54,.08)",
+                          boxShadow:
+                            "inset 3px 0 0 #F44336, 0 0 10px rgba(244,67,54,.18)",
+                        }
+                      : {}),
+                  }}
+                >
+                  <Checkbox
+                    edge="start"
+                    size="small"
+                    checked={selected.includes(field)}
+                    tabIndex={-1}
+                    sx={{ p: 0.5 }}
+                  />
+                  <Box sx={{ minWidth: 170 }}>
+                    <Typography sx={{ fontWeight: 700 }}>{field}</Typography>
+                    {ignored.has(field) && (
+                      <Typography
+                        variant="caption"
+                        sx={{ color: "warning.main" }}
+                      >
+                        ignored for {vehicle.type}
                       </Typography>
                     )}
-                    <Typography variant="caption" sx={{ opacity: 0.6 }} noWrap component="div">
-                      {formatDateTime(record.updatedAt)} · {record.updatedBy}
-                    </Typography>
                   </Box>
-                )}
-              </ListItemButton>
-            </ListItem>
-          );
-        }),
+                  <Box sx={{ minWidth: 90 }}>
+                    {record ? (
+                      <LevelChip level={record.level} />
+                    ) : ignored.has(field) ? (
+                      <Typography variant="body2" sx={{ opacity: 0.5 }}>
+                        blank
+                      </Typography>
+                    ) : (
+                      <Typography
+                        variant="body2"
+                        sx={{ color: "error.main", fontWeight: 700 }}
+                      >
+                        blank - needs Y / N
+                      </Typography>
+                    )}
+                  </Box>
+                  {record && (
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      {record.remark && (
+                        <Typography variant="body2" noWrap>
+                          {record.remark}
+                        </Typography>
+                      )}
+                      <Typography
+                        variant="caption"
+                        sx={{ opacity: 0.6 }}
+                        noWrap
+                        component="div"
+                      >
+                        {formatDateTime(record.updatedAt)} · {record.updatedBy}
+                      </Typography>
+                    </Box>
+                  )}
+                </ListItemButton>
+              </ListItem>
+            );
+          }),
         ])}
       </List>
 
@@ -252,19 +319,27 @@ const MaintenanceEditor = ({ vehicle }) => {
       >
         {message && (
           <Box sx={{ flexBasis: "100%" }}>
-          {
-        (message.severity === "success" ? (
-          <Alert
-            severity="success"
-            variant="filled"
-            onClose={() => setMessage(null)}
-            sx={{ alignItems: "center", fontWeight: 600, animation: "argusDone 1.6s ease-out", "@keyframes argusDone": { from: { boxShadow: "0 0 0 0 rgba(76,175,80,.7)" }, to: { boxShadow: "0 0 0 14px rgba(76,175,80,0)" } } }}
-          >
-            {message.text} {vehicle.mid} is now <DeployChip vehicle={vehicle} />
-          </Alert>
-        ) : (
-          <Alert severity={message.severity}>{message.text}</Alert>
-        ))}
+            {message.severity === "success" ? (
+              <Alert
+                severity="success"
+                variant="filled"
+                onClose={() => setMessage(null)}
+                sx={{
+                  alignItems: "center",
+                  fontWeight: 600,
+                  animation: "argusDone 1.6s ease-out",
+                  "@keyframes argusDone": {
+                    from: { boxShadow: "0 0 0 0 rgba(76,175,80,.7)" },
+                    to: { boxShadow: "0 0 0 14px rgba(76,175,80,0)" },
+                  },
+                }}
+              >
+                {message.text} {vehicle.mid} is now{" "}
+                <DeployChip vehicle={vehicle} />
+              </Alert>
+            ) : (
+              <Alert severity={message.severity}>{message.text}</Alert>
+            )}
           </Box>
         )}
         <TextField
@@ -291,11 +366,17 @@ const MaintenanceEditor = ({ vehicle }) => {
         <Typography sx={{ fontWeight: 700, minWidth: 90 }}>
           {selected.length ? `${selected.length} selected` : "Tick items above"}
         </Typography>
-        <Button variant="contained" color="secondary" size="large" disabled={busy || selected.length === 0} onClick={apply} sx={{ minHeight: 44 }}>
+        <Button
+          variant="contained"
+          color="secondary"
+          size="large"
+          disabled={busy || selected.length === 0}
+          onClick={apply}
+          sx={{ minHeight: 44 }}
+        >
           Apply to {selected.length || ""} selected
         </Button>
       </Box>
-
 
       <ConfirmDialog
         open={confirmClearAll}
@@ -312,12 +393,22 @@ const MaintenanceEditor = ({ vehicle }) => {
 const filters = [
   { value: "ALL", label: "All vehicles", test: () => true },
   { value: "ISSUES", label: "With items N", test: (v) => issueCount(v) > 0 },
-  { value: "OK", label: "No items N", test: (v) => recordCount(v) > 0 && issueCount(v) === 0 },
-  { value: "NONE", label: "Nothing filled in yet", test: (v) => recordCount(v) === 0 },
+  {
+    value: "OK",
+    label: "No items N",
+    test: (v) => recordCount(v) > 0 && issueCount(v) === 0,
+  },
+  {
+    value: "NONE",
+    label: "Nothing filled in yet",
+    test: (v) => recordCount(v) === 0,
+  },
 ];
 
 // counted items still blank (items disregarded for the vehicle's type don't count)
-const blankItems = (result) => result.itemRows.filter((r) => r.counted && !String(r.value ?? "").trim()).length;
+const blankItems = (result) =>
+  result.itemRows.filter((r) => r.counted && !String(r.value ?? "").trim())
+    .length;
 
 const Maintenance = () => {
   const { deployOf } = useVehicles();
@@ -335,7 +426,14 @@ const Maintenance = () => {
       alertOf={(v) => blanks(v) > 0}
       renderBadge={(v) => (
         <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
-          {blanks(v) > 0 && <Chip size="small" color="error" label={`${blanks(v)} blank`} sx={{ fontWeight: 700 }} />}
+          {blanks(v) > 0 && (
+            <Chip
+              size="small"
+              color="error"
+              label={`${blanks(v)} blank`}
+              sx={{ fontWeight: 700 }}
+            />
+          )}
           <IssuesChip vehicle={v} />
         </Box>
       )}

@@ -58,7 +58,8 @@ const AccountDialog = ({ account, onClose, onSaved, isSelf }) => {
       .then((d) => setSheetList(d.sheets ?? []))
       .catch(() => setSheetList([]));
   }, []);
-  const sheetInfo = (name) => sheetList.find((s) => s.name.toLowerCase() === String(name).toLowerCase());
+  const sheetInfo = (name) =>
+    sheetList.find((s) => s.name.toLowerCase() === String(name).toLowerCase());
 
   const submit = async (event) => {
     event.preventDefault();
@@ -76,7 +77,10 @@ const AccountDialog = ({ account, onClose, onSaved, isSelf }) => {
           sheets: form.sheets,
         };
         if (form.password) patch.password = form.password;
-        saved = await api(`/users/${account.id}`, { method: "PATCH", body: patch });
+        saved = await api(`/users/${account.id}`, {
+          method: "PATCH",
+          body: patch,
+        });
       }
       // close and show the account straight away; the full reload (vehicle
       // counts that moved, etc.) carries on in the background
@@ -91,8 +95,17 @@ const AccountDialog = ({ account, onClose, onSaved, isSelf }) => {
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <form onSubmit={submit}>
-        <DialogTitle>{creating ? "Add account" : `Edit ${account.name}`}</DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "8px !important" }}>
+        <DialogTitle>
+          {creating ? "Add account" : `Edit ${account.name}`}
+        </DialogTitle>
+        <DialogContent
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+            pt: "8px !important",
+          }}
+        >
           <TextField
             label="Display name"
             helperText="e.g. 3SG Rizq"
@@ -112,7 +125,14 @@ const AccountDialog = ({ account, onClose, onSaved, isSelf }) => {
             options={sheetList.map((s) => s.name)}
             value={form.sheets}
             onChange={(_, value) =>
-              setForm((f) => ({ ...f, sheets: [...new Set(value.map((v) => String(v).trim()).filter(Boolean))] }))
+              setForm((f) => ({
+                ...f,
+                sheets: [
+                  ...new Set(
+                    value.map((v) => String(v).trim()).filter(Boolean),
+                  ),
+                ],
+              }))
             }
             filterSelectedOptions
             renderOption={(props, name) => {
@@ -126,7 +146,9 @@ const AccountDialog = ({ account, onClose, onSaved, isSelf }) => {
                     </Typography>
                     <Typography variant="caption" sx={{ opacity: 0.7 }}>
                       {info?.vehicles ?? 0} vehicle(s)
-                      {info?.claimedBy ? ` · now with ${info.claimedBy}` : " · not linked to anyone yet"}
+                      {info?.claimedBy
+                        ? ` · now with ${info.claimedBy}`
+                        : " · not linked to anyone yet"}
                     </Typography>
                   </Box>
                 </li>
@@ -136,7 +158,9 @@ const AccountDialog = ({ account, onClose, onSaved, isSelf }) => {
               <TextField
                 {...params}
                 label="Excel worksheet(s)"
-                placeholder={form.sheets.length ? "" : "Choose from the imported sheets"}
+                placeholder={
+                  form.sheets.length ? "" : "Choose from the imported sheets"
+                }
                 helperText={
                   sheetList.length
                     ? "Pick the sheet(s) from the last import. Saving brings their vehicles to this account. Several accounts can share a sheet (they all see its vehicles)."
@@ -187,7 +211,12 @@ const AccountDialog = ({ account, onClose, onSaved, isSelf }) => {
             type="submit"
             variant="contained"
             color="secondary"
-            disabled={busy || !form.name || !form.username || (creating && !form.password)}
+            disabled={
+              busy ||
+              !form.name ||
+              !form.username ||
+              (creating && !form.password)
+            }
           >
             {creating ? "Add account" : "Save"}
           </Button>
@@ -243,8 +272,8 @@ const DeletedAccounts = ({ reloadKey, onRestored }) => {
         Deleted accounts ({items.length})
       </Typography>
       <Typography sx={{ color: colors.grey[300], mb: 1.5 }}>
-        Kept in the database. Restoring brings the
-        account back with its old password; its vehicles stay with whoever took them over.
+        Kept in the database. Restoring brings the account back with its old
+        password; its vehicles stay with whoever took them over.
       </Typography>
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -253,7 +282,9 @@ const DeletedAccounts = ({ reloadKey, onRestored }) => {
       )}
       <Box sx={{ ...PANEL, overflowX: "auto" }}>
         {items.length === 0 ? (
-          <Typography sx={{ p: 2, color: colors.grey[300] }}>No deleted accounts.</Typography>
+          <Typography sx={{ p: 2, color: colors.grey[300] }}>
+            No deleted accounts.
+          </Typography>
         ) : (
           <Table size="small">
             <TableHead>
@@ -273,15 +304,23 @@ const DeletedAccounts = ({ reloadKey, onRestored }) => {
                   <TableCell sx={{ fontWeight: 700 }}>{u.name}</TableCell>
                   <TableCell>{u.username}</TableCell>
                   <TableCell>{u.roleLabel}</TableCell>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDateTime(u.deletedAt)}</TableCell>
+                  <TableCell sx={{ whiteSpace: "nowrap" }}>
+                    {formatDateTime(u.deletedAt)}
+                  </TableCell>
                   <TableCell>{u.deletedBy}</TableCell>
                   <TableCell>
-                    {u.vehiclesMoved ? `${u.vehiclesMovedTo} (${u.vehiclesMoved})` : "-"}
+                    {u.vehiclesMoved
+                      ? `${u.vehiclesMovedTo} (${u.vehiclesMoved})`
+                      : "-"}
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                     <Tooltip title="Restore account">
                       <span>
-                        <IconButton size="small" disabled={busyId === u.id} onClick={() => restore(u)}>
+                        <IconButton
+                          size="small"
+                          disabled={busyId === u.id}
+                          onClick={() => restore(u)}
+                        >
                           <RestoreOutlinedIcon fontSize="small" />
                         </IconButton>
                       </span>
@@ -350,7 +389,7 @@ const Accounts = () => {
           if (alive) setOwnError(err.message);
         }
       },
-      loading ? 4000 : 300
+      loading ? 4000 : 300,
     );
     return () => {
       alive = false;
@@ -376,13 +415,19 @@ const Accounts = () => {
           />
         ),
       },
-      { field: "vehicleCount", headerName: "Vehicles", type: "number", width: 100 },
+      {
+        field: "vehicleCount",
+        headerName: "Vehicles",
+        type: "number",
+        width: 100,
+      },
       {
         field: "sheets",
         headerName: "Excel worksheet(s)",
         flex: 1,
         minWidth: 160,
-        valueFormatter: (value) => (Array.isArray(value) ? value.join(", ") : ""),
+        valueFormatter: (value) =>
+          Array.isArray(value) ? value.join(", ") : "",
       },
       {
         field: "createdAt",
@@ -398,9 +443,19 @@ const Accounts = () => {
         filterable: false,
         renderCell: ({ row }) => (
           <Box>
-            <Tooltip title={row.superAdmin && !me.superAdmin ? "Only the Super Admin can change this account" : "Edit"}>
+            <Tooltip
+              title={
+                row.superAdmin && !me.superAdmin
+                  ? "Only the Super Admin can change this account"
+                  : "Edit"
+              }
+            >
               <span>
-                <IconButton size="small" disabled={row.superAdmin && !me.superAdmin} onClick={() => setEditing(row)}>
+                <IconButton
+                  size="small"
+                  disabled={row.superAdmin && !me.superAdmin}
+                  onClick={() => setEditing(row)}
+                >
                   <EditOutlinedIcon fontSize="small" />
                 </IconButton>
               </span>
@@ -431,14 +486,16 @@ const Accounts = () => {
         ),
       },
     ],
-    [me.id, me.superAdmin]
+    [me.id, me.superAdmin],
   );
 
   const deleteAccount = async () => {
     if (deleting.vehicleCount > 0 && !reassignTo) {
       throw new Error("Choose who should take over their vehicles first.");
     }
-    const query = reassignTo ? `?reassignTo=${encodeURIComponent(reassignTo)}` : "";
+    const query = reassignTo
+      ? `?reassignTo=${encodeURIComponent(reassignTo)}`
+      : "";
     await api(`/users/${deleting.id}${query}`, { method: "DELETE" });
     await refresh();
     setDeletedReload((n) => n + 1);
@@ -446,8 +503,19 @@ const Accounts = () => {
 
   return (
     <Box sx={{ m: { xs: "12px", sm: "20px" } }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 2 }}>
-        <Header title="ACCOUNTS" subtitle="Who can log in, and what they can see" />
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          flexWrap: "wrap",
+          gap: 2,
+        }}
+      >
+        <Header
+          title="ACCOUNTS"
+          subtitle="Who can log in, and what they can see"
+        />
         <Button
           variant="contained"
           color="secondary"
@@ -459,10 +527,10 @@ const Accounts = () => {
       </Box>
 
       <Alert severity="info" sx={{ mb: 2 }}>
-        Fleet Commanders see the vehicles of their own sheet(s); a sheet can be shared by
-        several accounts. Admins see every
-        vehicle and this page. People can also create their own Fleet Commander
-        account from the Sign up tab on the login screen.
+        Fleet Commanders see the vehicles of their own sheet(s); a sheet can be
+        shared by several accounts. Admins see every vehicle and this page.
+        People can also create their own Fleet Commander account from the Sign
+        up tab on the login screen.
       </Alert>
       {(error || ownError) && shownUsers.length === 0 && (
         <Alert
@@ -492,7 +560,11 @@ const Accounts = () => {
           columns={columns}
           // loading bars only before the first list arrives; a reload in the
           // background keeps the accounts on screen
-          loading={shownUsers.length === 0 && !ownError && (loading || ownList === null)}
+          loading={
+            shownUsers.length === 0 &&
+            !ownError &&
+            (loading || ownList === null)
+          }
           density="compact"
           showToolbar
           disableRowSelectionOnClick
@@ -507,7 +579,8 @@ const Accounts = () => {
           onClose={() => setEditing(null)}
           onSaved={(saved) => {
             if (saved) upsertUser(saved);
-            if (editing.id === me.id) reloadUser().catch(() => {}); // also refreshes the list
+            if (editing.id === me.id)
+              reloadUser().catch(() => {}); // also refreshes the list
             else refresh();
           }}
         />
@@ -544,7 +617,11 @@ const Accounts = () => {
         )}
       </ConfirmDialog>
 
-      <WorksheetsPanel accounts={shownUsers} reloadKey={shownUsers} onChanged={() => refresh()} />
+      <WorksheetsPanel
+        accounts={shownUsers}
+        reloadKey={shownUsers}
+        onChanged={() => refresh()}
+      />
 
       <DeletedAccounts reloadKey={deletedReload} onRestored={refresh} />
     </Box>

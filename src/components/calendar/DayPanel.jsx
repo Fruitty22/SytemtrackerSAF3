@@ -30,15 +30,41 @@ import { DEPLOY_LABELS, DEPLOYED_FIELDS } from "../../../shared/config.js";
 import { reasonText } from "../../../shared/deployability.js";
 import { formatLongDay, formatRange } from "./dates";
 
-const STATUS_COLOR = { available: "success", deployed: "error", unavailable: "warning" };
+const STATUS_COLOR = {
+  available: "success",
+  deployed: "error",
+  unavailable: "warning",
+};
 
 // One reason group: "OVERSEAS: XCS (26/09 - 16/10)  5  [Booking]" + its MIDs
 const ReasonGroup = ({ group, onVehicle }) => (
-  <Box sx={{ p: 1.25, borderRadius: "4px", backgroundColor: "background.default" }}>
-    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 1, mb: 0.75, flexWrap: "wrap" }}>
-      <Typography sx={{ fontWeight: 700, minWidth: 0, overflowWrap: "anywhere" }}>{group.text}</Typography>
+  <Box
+    sx={{ p: 1.25, borderRadius: "4px", backgroundColor: "background.default" }}
+  >
+    <Box
+      sx={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "baseline",
+        gap: 1,
+        mb: 0.75,
+        flexWrap: "wrap",
+      }}
+    >
+      <Typography
+        sx={{ fontWeight: 700, minWidth: 0, overflowWrap: "anywhere" }}
+      >
+        {group.text}
+      </Typography>
       <Box sx={{ display: "flex", gap: 0.75, alignItems: "center" }}>
-        {group.booked > 0 && <Chip size="small" variant="outlined" color="secondary" label={`${group.booked} by booking`} />}
+        {group.booked > 0 && (
+          <Chip
+            size="small"
+            variant="outlined"
+            color="secondary"
+            label={`${group.booked} by booking`}
+          />
+        )}
         <Typography sx={{ fontWeight: 700 }}>{group.list.length}</Typography>
       </Box>
     </Box>
@@ -62,14 +88,21 @@ const VehicleRows = ({ list, results, onVehicle, showOwner }) => {
         </TableHead>
         <TableBody>
           {list.slice(0, state.limit).map((v) => (
-            <TableRow key={v.id} hover onClick={() => onVehicle(v)} sx={{ cursor: "pointer" }}>
+            <TableRow
+              key={v.id}
+              hover
+              onClick={() => onVehicle(v)}
+              sx={{ cursor: "pointer" }}
+            >
               <TableCell sx={{ fontWeight: 700 }}>{v.mid}</TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>{v.type}</TableCell>
               {showOwner && <TableCell>{v.ownerName}</TableCell>}
               <TableCell>
                 {results
                   .get(v.id)
-                  .reasons.map((r) => `${reasonText(r)}${r.scheduled ? " (booking)" : ""}`)
+                  .reasons.map(
+                    (r) => `${reasonText(r)}${r.scheduled ? " (booking)" : ""}`,
+                  )
                   .join(", ") || "-"}
               </TableCell>
             </TableRow>
@@ -77,7 +110,15 @@ const VehicleRows = ({ list, results, onVehicle, showOwner }) => {
         </TableBody>
       </Table>
       {(state.hidden > 0 || state.expanded) && (
-        <Box sx={{ display: "flex", gap: 1, alignItems: "center", pt: 1, flexWrap: "wrap" }}>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 1,
+            alignItems: "center",
+            pt: 1,
+            flexWrap: "wrap",
+          }}
+        >
           <Typography variant="caption" sx={{ opacity: 0.7 }}>
             Showing {state.limit} of {list.length}
           </Typography>
@@ -92,11 +133,23 @@ const VehicleRows = ({ list, results, onVehicle, showOwner }) => {
 //   Today:       the real status of every (filtered) vehicle
 //   Future day:  what's set on the vehicles now (assumed to carry on) + bookings that day
 //   Past day:    bookings only (statuses aren't recorded day by day)
-export const DayPanel = ({ date, today, vehicles, day, bookings, renderBooking, onVehicle, onNew, onClose }) => {
+export const DayPanel = ({
+  date,
+  today,
+  vehicles,
+  day,
+  bookings,
+  renderBooking,
+  onVehicle,
+  onNew,
+  onClose,
+}) => {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down("sm"));
   const [mode, setMode] = useState("reason"); // reason | vehicle
-  const showOwner = vehicles.some((v, i, all) => v.ownerName !== all[0].ownerName);
+  const showOwner = vehicles.some(
+    (v, i, all) => v.ownerName !== all[0].ownerName,
+  );
 
   const lists = useMemo(() => {
     if (!day) return null;
@@ -109,7 +162,11 @@ export const DayPanel = ({ date, today, vehicles, day, bookings, renderBooking, 
       for (const v of by[status]) {
         for (const r of day.results.get(v.id).reasons) {
           // deployed vehicles: group by what deploys them; unavailable: by every reason
-          if (status === "deployed" && !(r.kind === "block" && DEPLOYED_FIELDS.includes(r.field))) continue;
+          if (
+            status === "deployed" &&
+            !(r.kind === "block" && DEPLOYED_FIELDS.includes(r.field))
+          )
+            continue;
           const text = reasonText(r);
           const g = map.get(text) ?? { text, list: [], booked: 0 };
           g.list.push(v);
@@ -117,26 +174,55 @@ export const DayPanel = ({ date, today, vehicles, day, bookings, renderBooking, 
           map.set(text, g);
         }
       }
-      return [...map.values()].sort((a, b) => b.list.length - a.list.length || a.text.localeCompare(b.text));
+      return [...map.values()].sort(
+        (a, b) => b.list.length - a.list.length || a.text.localeCompare(b.text),
+      );
     };
-    return { by, deployedGroups: groups("deployed"), unavailableGroups: groups("unavailable") };
+    return {
+      by,
+      deployedGroups: groups("deployed"),
+      unavailableGroups: groups("unavailable"),
+    };
   }, [day, vehicles]);
 
-  const defaultTab = !lists ? "bookings" : lists.by.deployed.length ? "deployed" : lists.by.unavailable.length ? "unavailable" : "available";
+  const defaultTab = !lists
+    ? "bookings"
+    : lists.by.deployed.length
+      ? "deployed"
+      : lists.by.unavailable.length
+        ? "unavailable"
+        : "available";
   const [tab, setTab] = useState(defaultTab);
 
-  const label = { available: DEPLOY_LABELS.yes, deployed: DEPLOY_LABELS.deployed, unavailable: DEPLOY_LABELS.no };
+  const label = {
+    available: DEPLOY_LABELS.yes,
+    deployed: DEPLOY_LABELS.deployed,
+    unavailable: DEPLOY_LABELS.no,
+  };
 
   const statusTab = (status) => {
     const list = lists.by[status];
-    if (list.length === 0) return <Typography sx={{ opacity: 0.7 }}>No {label[status]} vehicles.</Typography>;
+    if (list.length === 0)
+      return (
+        <Typography sx={{ opacity: 0.7 }}>
+          No {label[status]} vehicles.
+        </Typography>
+      );
     if (status === "available" && mode === "reason") {
       return <MidChips vehicles={list} step={20} onSelect={onVehicle} />;
     }
     if (mode === "vehicle") {
-      return <VehicleRows list={list} results={day.results} onVehicle={onVehicle} showOwner={showOwner} />;
+      return (
+        <VehicleRows
+          list={list}
+          results={day.results}
+          onVehicle={onVehicle}
+          showOwner={showOwner}
+        />
+      );
     }
-    const groups = status === "deployed" ? lists.deployedGroups : lists.unavailableGroups;
+    const groups =
+      status === "deployed" ? lists.deployedGroups : lists.unavailableGroups;
     return (
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
         {status === "unavailable" && (
@@ -163,9 +249,18 @@ export const DayPanel = ({ date, today, vehicles, day, bookings, renderBooking, 
               : "Past day · statuses aren't recorded day by day, so only bookings are shown"}
         </Typography>
       </DialogTitle>
-      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5, pt: 1 }}>
+      <DialogContent
+        dividers
+        sx={{ display: "flex", flexDirection: "column", gap: 1.5, pt: 1 }}
+      >
         {lists && (
-          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1 }}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+              gap: 1,
+            }}
+          >
             {["available", "deployed", "unavailable"].map((s) => (
               <Box
                 key={s}
@@ -179,19 +274,41 @@ export const DayPanel = ({ date, today, vehicles, day, bookings, renderBooking, 
                   borderRadius: "4px",
                   backgroundColor: "background.default",
                   borderLeft: `4px solid ${theme.palette[STATUS_COLOR[s]].main}`,
-                  outline: tab === s ? `2px solid ${theme.palette[STATUS_COLOR[s]].main}` : "none",
+                  outline:
+                    tab === s
+                      ? `2px solid ${theme.palette[STATUS_COLOR[s]].main}`
+                      : "none",
                 }}
               >
-                <Typography sx={{ fontSize: { xs: 22, sm: 28 }, fontWeight: 700, lineHeight: 1.1 }}>
+                <Typography
+                  sx={{
+                    fontSize: { xs: 22, sm: 28 },
+                    fontWeight: 700,
+                    lineHeight: 1.1,
+                  }}
+                >
                   {lists.by[s].length}
                 </Typography>
-                <Typography sx={{ fontSize: { xs: 11, sm: 13 }, opacity: 0.85 }}>{label[s]}</Typography>
+                <Typography
+                  sx={{ fontSize: { xs: 11, sm: 13 }, opacity: 0.85 }}
+                >
+                  {label[s]}
+                </Typography>
               </Box>
             ))}
           </Box>
         )}
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", borderBottom: 1, borderColor: "divider" }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            flexWrap: "wrap",
+            borderBottom: 1,
+            borderColor: "divider",
+          }}
+        >
           <Tabs
             value={tab}
             onChange={(_, v) => setTab(v)}
@@ -199,15 +316,41 @@ export const DayPanel = ({ date, today, vehicles, day, bookings, renderBooking, 
             allowScrollButtonsMobile
             textColor="secondary"
             indicatorColor="secondary"
-            sx={{ flex: { xs: "1 1 100%", sm: 1 }, minWidth: 0, minHeight: 40, "& .MuiTab-root": { minHeight: 40, py: 0 } }}
+            sx={{
+              flex: { xs: "1 1 100%", sm: 1 },
+              minWidth: 0,
+              minHeight: 40,
+              "& .MuiTab-root": { minHeight: 40, py: 0 },
+            }}
           >
-            {lists && <Tab value="deployed" label={`${label.deployed} (${lists.by.deployed.length})`} />}
-            {lists && <Tab value="unavailable" label={`${label.unavailable} (${lists.by.unavailable.length})`} />}
-            {lists && <Tab value="available" label={`${label.available} (${lists.by.available.length})`} />}
+            {lists && (
+              <Tab
+                value="deployed"
+                label={`${label.deployed} (${lists.by.deployed.length})`}
+              />
+            )}
+            {lists && (
+              <Tab
+                value="unavailable"
+                label={`${label.unavailable} (${lists.by.unavailable.length})`}
+              />
+            )}
+            {lists && (
+              <Tab
+                value="available"
+                label={`${label.available} (${lists.by.available.length})`}
+              />
+            )}
             <Tab value="bookings" label={`Bookings (${bookings.length})`} />
           </Tabs>
           {lists && tab !== "bookings" && (
-            <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, v) => v && setMode(v)} sx={{ mb: 0.5 }}>
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={mode}
+              onChange={(_, v) => v && setMode(v)}
+              sx={{ mb: 0.5 }}
+            >
               <ToggleButton value="reason" sx={{ px: 1.25, py: 0.25 }}>
                 By reason
               </ToggleButton>
@@ -220,9 +363,13 @@ export const DayPanel = ({ date, today, vehicles, day, bookings, renderBooking, 
 
         {tab === "bookings" ? (
           bookings.length === 0 ? (
-            <Typography sx={{ opacity: 0.7 }}>No bookings on this day.</Typography>
+            <Typography sx={{ opacity: 0.7 }}>
+              No bookings on this day.
+            </Typography>
           ) : (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>{bookings.map(renderBooking)}</Box>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              {bookings.map(renderBooking)}
+            </Box>
           )
         ) : (
           lists && statusTab(tab)
@@ -237,7 +384,12 @@ export const DayPanel = ({ date, today, vehicles, day, bookings, renderBooking, 
         <Button color="inherit" onClick={onClose}>
           Close
         </Button>
-        <Button variant="contained" color="secondary" startIcon={<AddOutlinedIcon />} onClick={() => onNew()}>
+        <Button
+          variant="contained"
+          color="secondary"
+          startIcon={<AddOutlinedIcon />}
+          onClick={() => onNew()}
+        >
           New booking
         </Button>
       </DialogActions>
@@ -247,7 +399,13 @@ export const DayPanel = ({ date, today, vehicles, day, bookings, renderBooking, 
 
 // A status that is SET ON VEHICLES (blocked field, e.g. "OVERSEAS: XCS") with no
 // booking: which vehicles, since when, and a button to put it on dates.
-export const StatusGroupDialog = ({ group, vehicles, onVehicle, onPutOnCalendar, onClose }) => {
+export const StatusGroupDialog = ({
+  group,
+  vehicles,
+  onVehicle,
+  onPutOnCalendar,
+  onClose,
+}) => {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down("sm"));
   const list = vehicles.slice().sort(byMid);
@@ -257,19 +415,34 @@ export const StatusGroupDialog = ({ group, vehicles, onVehicle, onPutOnCalendar,
       <DialogTitle>
         {group.title}
         <Box sx={{ display: "flex", gap: 1, mt: 0.75, flexWrap: "wrap" }}>
-          <Chip size="small" color={deployed ? "error" : "warning"} label={deployed ? DEPLOY_LABELS.deployed : DEPLOY_LABELS.no} />
-          <Chip size="small" variant="outlined" label={`${list.length} vehicle(s)`} />
+          <Chip
+            size="small"
+            color={deployed ? "error" : "warning"}
+            label={deployed ? DEPLOY_LABELS.deployed : DEPLOY_LABELS.no}
+          />
+          <Chip
+            size="small"
+            variant="outlined"
+            label={`${list.length} vehicle(s)`}
+          />
         </Box>
       </DialogTitle>
-      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+      <DialogContent
+        dividers
+        sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}
+      >
         <Alert severity="info" variant="outlined">
-          This is set on the vehicles themselves ({group.field} on Edit Blocked Vehicles or from the Excel import), not a
-          dated booking. It stays on until someone clears it.
+          This is set on the vehicles themselves ({group.field} on Edit Blocked
+          Vehicles or from the Excel import), not a dated booking. It stays on
+          until someone clears it.
           {group.written &&
             ` The text has the dates ${formatRange(group.written.start, group.written.end)}${
-              group.written.end < group.end ? ", which have passed, but it's still set" : ""
+              group.written.end < group.end
+                ? ", which have passed, but it's still set"
+                : ""
             }.`}{" "}
-          <strong>Put it on the calendar</strong> to give it dates: it then ends by itself.
+          <strong>Put it on the calendar</strong> to give it dates: it then ends
+          by itself.
         </Alert>
         <Table size="small">
           <TableHead>
@@ -283,7 +456,12 @@ export const StatusGroupDialog = ({ group, vehicles, onVehicle, onPutOnCalendar,
             {list.map((v) => {
               const rec = v.blocks?.[group.field];
               return (
-                <TableRow key={v.id} hover onClick={() => onVehicle(v)} sx={{ cursor: "pointer" }}>
+                <TableRow
+                  key={v.id}
+                  hover
+                  onClick={() => onVehicle(v)}
+                  sx={{ cursor: "pointer" }}
+                >
                   <TableCell sx={{ fontWeight: 700 }}>{v.mid}</TableCell>
                   <TableCell>{v.type}</TableCell>
                   <TableCell>
@@ -302,7 +480,12 @@ export const StatusGroupDialog = ({ group, vehicles, onVehicle, onPutOnCalendar,
         <Button color="inherit" onClick={onClose}>
           Close
         </Button>
-        <Button variant="contained" color="secondary" startIcon={<EventOutlinedIcon />} onClick={onPutOnCalendar}>
+        <Button
+          variant="contained"
+          color="secondary"
+          startIcon={<EventOutlinedIcon />}
+          onClick={onPutOnCalendar}
+        >
           Put on the calendar
         </Button>
       </DialogActions>

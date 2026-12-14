@@ -57,7 +57,11 @@ export function levenshtein(a, b) {
     row[0] = i;
     for (let j = 1; j <= n; j += 1) {
       const tmp = row[j];
-      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row[j] = Math.min(
+        row[j] + 1,
+        row[j - 1] + 1,
+        prev + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
       prev = tmp;
     }
   }
@@ -110,7 +114,8 @@ function titlesMatchCore(titleA, titleB) {
   const setA = tokens(titleA);
   const setB = tokens(titleB);
   if (setA.length && setB.length) {
-    const [small, large] = setA.length <= setB.length ? [setA, setB] : [setB, setA];
+    const [small, large] =
+      setA.length <= setB.length ? [setA, setB] : [setB, setA];
     const largeSet = new Set(large);
     if (small.every((w) => largeSet.has(w))) {
       const smallSet = new Set(small);
@@ -122,7 +127,8 @@ function titlesMatchCore(titleA, titleB) {
 }
 
 // Is this one of the fixed columns (MID, type, location...)? (IsCoreField)
-export const isCoreField = (title) => CORE_FIELDS.some((core) => titlesMatch(title, core));
+export const isCoreField = (title) =>
+  CORE_FIELDS.some((core) => titlesMatch(title, core));
 
 // The criteria (from the criteria list) that this column title is, or null.
 // criteria: [{ name, category }]  (GetCriteriaCategory)

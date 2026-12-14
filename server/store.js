@@ -38,16 +38,22 @@ const clone = (x) => structuredClone(x);
 
 export function createStore() {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (url && key) return supabaseStore({ url, key });
-  if (url && !key) return brokenStore("SUPABASE_URL is set but SUPABASE_SERVICE_ROLE_KEY is missing.");
+  if (url && !key)
+    return brokenStore(
+      "SUPABASE_URL is set but SUPABASE_SERVICE_ROLE_KEY is missing.",
+    );
   if (process.env.VERCEL) {
     return brokenStore(
       "No database is connected. In Vercel add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY " +
-        "(Project -> Settings -> Environment Variables), then redeploy. See DEPLOY.md."
+        "(Project -> Settings -> Environment Variables), then redeploy. See DEPLOY.md.",
     );
   }
-  return fileStore(process.env.FLEET_DB || path.resolve(process.cwd(), "server/data/db.json"));
+  return fileStore(
+    process.env.FLEET_DB || path.resolve(process.cwd(), "server/data/db.json"),
+  );
 }
 
 function brokenStore(message) {
@@ -57,7 +63,13 @@ function brokenStore(message) {
     err.expose = true;
     throw err;
   };
-  const self = { kind: "none", load: fail, save: fail, saveSnapshot: fail, loadSnapshot: fail };
+  const self = {
+    kind: "none",
+    load: fail,
+    save: fail,
+    saveSnapshot: fail,
+    loadSnapshot: fail,
+  };
   self.forNode = () => self;
   return self;
 }
@@ -90,7 +102,7 @@ function makeFileStore(file, { node = MAIN_NODE, mainFile = file } = {}) {
       } catch (err) {
         throw new Error(
           `The database file ${file} is not valid JSON (${err.message}). ` +
-            "Fix it, or restore it from db.backup.json in the same folder."
+            "Fix it, or restore it from db.backup.json in the same folder.",
         );
       }
       // keep a copy of the database as it was when the server started
@@ -101,7 +113,8 @@ function makeFileStore(file, { node = MAIN_NODE, mainFile = file } = {}) {
     if (node === MAIN_NODE && fs.existsSync(oldDeleted)) {
       try {
         const list = JSON.parse(fs.readFileSync(oldDeleted, "utf8"));
-        if (Array.isArray(list) && list.length && !data.deletedAccounts?.length) data.deletedAccounts = list;
+        if (Array.isArray(list) && list.length && !data.deletedAccounts?.length)
+          data.deletedAccounts = list;
       } catch {
         /* ignore a broken old archive */
       }
@@ -118,7 +131,11 @@ function makeFileStore(file, { node = MAIN_NODE, mainFile = file } = {}) {
   }
 
   const prefix = node === MAIN_NODE ? "" : `${node}-`;
-  const snapFile = (name) => path.join(dir, `snapshot-${prefix}${name.replace(/[^a-z0-9-]/gi, "")}.json`);
+  const snapFile = (name) =>
+    path.join(
+      dir,
+      `snapshot-${prefix}${name.replace(/[^a-z0-9-]/gi, "")}.json`,
+    );
 
   const self = {
     kind: "file",
@@ -128,7 +145,10 @@ function makeFileStore(file, { node = MAIN_NODE, mainFile = file } = {}) {
       if (key === node) return self;
       if (key === MAIN_NODE) return fileStore(mainFile);
       const mainBase = path.basename(mainFile, ".json");
-      return fileStore(path.join(path.dirname(mainFile), `${mainBase}-${key}.json`), { node: key, mainFile });
+      return fileStore(
+        path.join(path.dirname(mainFile), `${mainBase}-${key}.json`),
+        { node: key, mainFile },
+      );
     },
     async load() {
       const c = open();
@@ -142,7 +162,10 @@ function makeFileStore(file, { node = MAIN_NODE, mainFile = file } = {}) {
       return true;
     },
     async saveSnapshot(name, data) {
-      fs.writeFileSync(snapFile(name), JSON.stringify({ savedAt: new Date().toISOString(), data }));
+      fs.writeFileSync(
+        snapFile(name),
+        JSON.stringify({ savedAt: new Date().toISOString(), data }),
+      );
     },
     async loadSnapshot(name) {
       if (!fs.existsSync(snapFile(name))) return null;
@@ -156,7 +179,10 @@ function makeFileStore(file, { node = MAIN_NODE, mainFile = file } = {}) {
 
 // " https://abc.supabase.co/rest/v1/ " -> "https://abc.supabase.co"
 export function cleanSupabaseUrl(value) {
-  const text = String(value ?? "").trim().replace(/^["']|["']$/g, "").trim();
+  const text = String(value ?? "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .trim();
   try {
     const u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
     return `${u.protocol}//${u.host}`;
@@ -167,10 +193,17 @@ export function cleanSupabaseUrl(value) {
 
 // Talks to Supabase's REST API with plain fetch(), so there is nothing extra to
 // install. The service-role key stays on the server; the browser never sees it.
-export function supabaseStore({ url, key, table = "fleet_store", fetchImpl = globalThis.fetch, node = MAIN_NODE }) {
+export function supabaseStore({
+  url,
+  key,
+  table = "fleet_store",
+  fetchImpl = globalThis.fetch,
+  node = MAIN_NODE,
+}) {
   // KTN keeps the original row "main"; other nodes are "node:<key>"
   const rowId = node === MAIN_NODE ? "main" : `node:${node}`;
-  const snapId = (name) => (node === MAIN_NODE ? `snapshot:${name}` : `snapshot:${node}:${name}`);
+  const snapId = (name) =>
+    node === MAIN_NODE ? `snapshot:${name}` : `snapshot:${node}:${name}`;
   const others = new Map();
   // Accept the URL however it was copied: "https://x.supabase.co",
   // ".../rest/v1/", with spaces or quotes around it - only the site part is used
@@ -206,7 +239,9 @@ export function supabaseStore({ url, key, table = "fleet_store", fetchImpl = glo
       }
     } catch (cause) {
       console.error("[fleet-db] could not reach Supabase:", cause.message);
-      const err = new Error(`Database error: can't reach ${url} - check SUPABASE_URL (it should look like https://abcdefgh.supabase.co).`);
+      const err = new Error(
+        `Database error: can't reach ${url} - check SUPABASE_URL (it should look like https://abcdefgh.supabase.co).`,
+      );
       err.status = 503;
       err.expose = true;
       throw err;
@@ -214,25 +249,31 @@ export function supabaseStore({ url, key, table = "fleet_store", fetchImpl = glo
     const text = await res.text();
     if (!res.ok) {
       const hint =
-        /relation .* does not exist|Could not find the table|PGRST205|42P01/i.test(text)
+        /relation .* does not exist|Could not find the table|PGRST205|42P01/i.test(
+          text,
+        )
           ? ` The table "${table}" doesn't exist yet: run supabase/schema.sql in the Supabase SQL editor.`
           : /PGRST125|Invalid path/i.test(text)
             ? ` Check SUPABASE_URL in Vercel: it should be just https://abcdefgh.supabase.co (now: ${site}).`
-          : /permission denied|42501/i.test(text)
-            ? ` In the Supabase SQL editor run: grant all on public.${table} to service_role;`
-            : res.status === 401 || /invalid api key|jwt/i.test(text)
-              ? " The key is wrong: use the secret / service_role key in SUPABASE_SERVICE_ROLE_KEY, then redeploy."
-              : "";
+            : /permission denied|42501/i.test(text)
+              ? ` In the Supabase SQL editor run: grant all on public.${table} to service_role;`
+              : res.status === 401 || /invalid api key|jwt/i.test(text)
+                ? " The key is wrong: use the secret / service_role key in SUPABASE_SERVICE_ROLE_KEY, then redeploy."
+                : "";
       // Supabase's own reason, e.g. "permission denied for table fleet_store"
       let reason = "";
       try {
         const body = JSON.parse(text);
-        reason = [body.code, body.message || body.msg || body.error, body.hint].filter(Boolean).join(" - ");
+        reason = [body.code, body.message || body.msg || body.error, body.hint]
+          .filter(Boolean)
+          .join(" - ");
       } catch {
         reason = text.slice(0, 200);
       }
       console.error(`[fleet-db] ${method} ${res.status}: ${reason}`);
-      const err = new Error(`Database error (${res.status}${reason ? `: ${reason.slice(0, 200)}` : ""}).${hint}`);
+      const err = new Error(
+        `Database error (${res.status}${reason ? `: ${reason.slice(0, 200)}` : ""}).${hint}`,
+      );
       err.status = 503;
       err.expose = true;
       throw err;
@@ -247,7 +288,11 @@ export function supabaseStore({ url, key, table = "fleet_store", fetchImpl = glo
     node,
     forNode(nodeKey) {
       if (nodeKey === node) return self;
-      if (!others.has(nodeKey)) others.set(nodeKey, supabaseStore({ url, key, table, fetchImpl, node: nodeKey }));
+      if (!others.has(nodeKey))
+        others.set(
+          nodeKey,
+          supabaseStore({ url, key, table, fetchImpl, node: nodeKey }),
+        );
       return others.get(nodeKey);
     },
     async load() {
@@ -255,21 +300,32 @@ export function supabaseStore({ url, key, table = "fleet_store", fetchImpl = glo
       if (!cache) {
         const full = await call("GET", `${MAIN}&select=version,data`);
         if (full.length) {
-          cache = { data: { ...emptyDb(), ...(full[0].data ?? {}) }, version: Number(full[0].version) };
+          cache = {
+            data: { ...emptyDb(), ...(full[0].data ?? {}) },
+            version: Number(full[0].version),
+          };
           return { data: clone(cache.data), version: cache.version };
         }
       }
       // read before: a tiny request first - has anything changed since then?
       const rows = await call("GET", `${MAIN}&select=version`);
       if (!rows.length) {
-        await call("POST", "on_conflict=id", { id: rowId, version: 0, data: emptyDb() }, "resolution=ignore-duplicates,return=minimal");
+        await call(
+          "POST",
+          "on_conflict=id",
+          { id: rowId, version: 0, data: emptyDb() },
+          "resolution=ignore-duplicates,return=minimal",
+        );
         cache = { data: emptyDb(), version: 0 };
         return { data: emptyDb(), version: 0 };
       }
       const version = Number(rows[0].version);
       if (!cache || cache.version !== version) {
         const full = await call("GET", `${MAIN}&select=version,data`);
-        cache = { data: { ...emptyDb(), ...(full[0]?.data ?? {}) }, version: Number(full[0]?.version ?? version) };
+        cache = {
+          data: { ...emptyDb(), ...(full[0]?.data ?? {}) },
+          version: Number(full[0]?.version ?? version),
+        };
       }
       return { data: clone(cache.data), version: cache.version };
     },
@@ -278,7 +334,7 @@ export function supabaseStore({ url, key, table = "fleet_store", fetchImpl = glo
         "PATCH",
         `${MAIN}&version=eq.${version}&select=version`,
         { data, version: version + 1, updated_at: new Date().toISOString() },
-        "return=representation"
+        "return=representation",
       );
       if (!rows?.length) {
         cache = null;
@@ -291,12 +347,20 @@ export function supabaseStore({ url, key, table = "fleet_store", fetchImpl = glo
       await call(
         "POST",
         "on_conflict=id",
-        { id: snapId(name), version: 0, data: { savedAt: new Date().toISOString(), data }, updated_at: new Date().toISOString() },
-        "resolution=merge-duplicates,return=minimal"
+        {
+          id: snapId(name),
+          version: 0,
+          data: { savedAt: new Date().toISOString(), data },
+          updated_at: new Date().toISOString(),
+        },
+        "resolution=merge-duplicates,return=minimal",
       );
     },
     async loadSnapshot(name) {
-      const rows = await call("GET", `id=eq.${encodeURIComponent(snapId(name))}&select=data`);
+      const rows = await call(
+        "GET",
+        `id=eq.${encodeURIComponent(snapId(name))}&select=data`,
+      );
       return rows?.[0]?.data ?? null;
     },
   };

@@ -5,7 +5,10 @@ import { addDays, parseIso } from "../../../shared/schedule.js";
 export const WEEK_START = 1;
 
 export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-export const weekdayNames = () => [...DAY_NAMES.slice(WEEK_START), ...DAY_NAMES.slice(0, WEEK_START)];
+export const weekdayNames = () => [
+  ...DAY_NAMES.slice(WEEK_START),
+  ...DAY_NAMES.slice(0, WEEK_START),
+];
 
 export const startOfWeek = (iso) => {
   const day = parseIso(iso).getDay();
@@ -31,11 +34,15 @@ export const monthWeeks = (iso) => {
   return weeks;
 };
 
-const fmt = (iso, options) => parseIso(iso).toLocaleDateString("en-SG", options);
+const fmt = (iso, options) =>
+  parseIso(iso).toLocaleDateString("en-SG", options);
 
-export const formatMonth = (iso) => fmt(iso, { month: "long", year: "numeric" });
-export const formatDay = (iso) => fmt(iso, { weekday: "short", day: "numeric", month: "short" });
-export const formatLongDay = (iso) => fmt(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+export const formatMonth = (iso) =>
+  fmt(iso, { month: "long", year: "numeric" });
+export const formatDay = (iso) =>
+  fmt(iso, { weekday: "short", day: "numeric", month: "short" });
+export const formatLongDay = (iso) =>
+  fmt(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 // "4 Nov", "4 – 6 Nov", "30 Nov – 2 Dec 2026"
 export const formatRange = (start, end) => {

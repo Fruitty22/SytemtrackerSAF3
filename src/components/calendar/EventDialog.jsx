@@ -32,7 +32,16 @@ import { formatRange } from "./dates";
 const EventDialog = ({ event, onClose }) => {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down("sm"));
-  const { vehicles, events, disregards, today, createEvent, updateEvent, deleteEvent, updateVehicle } = useVehicles();
+  const {
+    vehicles,
+    events,
+    disregards,
+    today,
+    createEvent,
+    updateEvent,
+    deleteEvent,
+    updateVehicle,
+  } = useVehicles();
   const editing = !!event.id;
 
   const [kind, setKind] = useState(event.kind ?? "tasking");
@@ -58,17 +67,28 @@ const EventDialog = ({ event, onClose }) => {
     () =>
       vehicles
         .slice()
-        .sort((a, b) => a.type.localeCompare(b.type) || a.mid.localeCompare(b.mid, undefined, { numeric: true })),
-    [vehicles]
+        .sort(
+          (a, b) =>
+            a.type.localeCompare(b.type) ||
+            a.mid.localeCompare(b.mid, undefined, { numeric: true }),
+        ),
+    [vehicles],
   );
-  const byId = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
+  const byId = useMemo(
+    () => new Map(vehicles.map((v) => [v.id, v])),
+    [vehicles],
+  );
   const selected = vehicleIds.map((id) => byId.get(id)).filter(Boolean);
-  const types = useMemo(() => [...new Set(options.map((v) => v.type))], [options]);
+  const types = useMemo(
+    () => [...new Set(options.map((v) => v.type))],
+    [options],
+  );
 
   // TASKING values already used (fleet + calendar), as suggestions
   const taskingSuggestions = useMemo(() => {
     const values = new Set();
-    for (const v of vehicles) if (v.blocks?.[field]?.value) values.add(v.blocks[field].value);
+    for (const v of vehicles)
+      if (v.blocks?.[field]?.value) values.add(v.blocks[field].value);
     for (const e of events) if (e.tasking) values.add(e.tasking);
     return [...values].sort();
   }, [vehicles, events, field]);
@@ -81,24 +101,40 @@ const EventDialog = ({ event, onClose }) => {
     if ((end || start) < today) {
       list.push(
         `These dates have passed, so this booking won't change any status now${
-          event.clearField ? ` (and with ${event.clearField.field} cleared, the vehicles go back to normal today)` : ""
-        }.`
+          event.clearField
+            ? ` (and with ${event.clearField.field} cleared, the vehicles go back to normal today)`
+            : ""
+        }.`,
       );
     }
     for (const c of clashes(draft, events)) {
       const mids = c.vehicleIds.map((id) => byId.get(id)?.mid).filter(Boolean);
       list.push(
-        `${mids.join(", ")} already booked: ${c.event.title} (${kindOf(c.event.kind).label}, ${formatRange(c.event.start, c.event.end)})`
+        `${mids.join(", ")} already booked: ${c.event.title} (${kindOf(c.event.kind).label}, ${formatRange(c.event.start, c.event.end)})`,
       );
     }
     for (const v of selected) {
       const now = deployability(v, disregards);
       if (now.status === "unavailable") {
-        list.push(`${v.mid} is UNAVAILABLE now (${now.reasons.map(reasonText).join(", ")})`);
+        list.push(
+          `${v.mid} is UNAVAILABLE now (${now.reasons.map(reasonText).join(", ")})`,
+        );
       }
     }
     return list;
-  }, [kindInfo.effect, event.id, event.clearField, start, end, today, vehicleIds, events, byId, selected, disregards]);
+  }, [
+    kindInfo.effect,
+    event.id,
+    event.clearField,
+    start,
+    end,
+    today,
+    vehicleIds,
+    events,
+    byId,
+    selected,
+    disregards,
+  ]);
 
   const save = async () => {
     setBusy(true);
@@ -120,9 +156,13 @@ const EventDialog = ({ event, onClose }) => {
       else await createEvent(body);
       // hand the status over to the booking: clear the old field on those vehicles
       if (!editing && event.clearField && clearAfter) {
-        const ids = event.clearField.vehicleIds.filter((id) => vehicleIds.includes(id));
+        const ids = event.clearField.vehicleIds.filter((id) =>
+          vehicleIds.includes(id),
+        );
         for (const id of ids) {
-          await updateVehicle(id, { blocks: { [event.clearField.field]: null } });
+          await updateVehicle(id, {
+            blocks: { [event.clearField.field]: null },
+          });
         }
       }
       onClose();
@@ -144,18 +184,54 @@ const EventDialog = ({ event, onClose }) => {
   };
 
   return (
-    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" fullScreen={phone}>
+    <Dialog
+      open
+      onClose={busy ? undefined : onClose}
+      fullWidth
+      maxWidth="sm"
+      fullScreen={phone}
+    >
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Box sx={{ width: 14, height: 14, borderRadius: "4px", backgroundColor: kindInfo.color, flexShrink: 0 }} />
+        <Box
+          sx={{
+            width: 14,
+            height: 14,
+            borderRadius: "4px",
+            backgroundColor: kindInfo.color,
+            flexShrink: 0,
+          }}
+        />
         {editing ? "Edit booking" : "New booking"}
       </DialogTitle>
-      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "180px 1fr" }, gap: 2 }}>
-          <TextField select size="small" label="Kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+      <DialogContent
+        dividers
+        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+      >
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "180px 1fr" },
+            gap: 2,
+          }}
+        >
+          <TextField
+            select
+            size="small"
+            label="Kind"
+            value={kind}
+            onChange={(e) => setKind(e.target.value)}
+          >
             {SCHEDULE_KINDS.map((k) => (
               <MenuItem key={k.key} value={k.key}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <Box sx={{ width: 10, height: 10, borderRadius: "3px", backgroundColor: k.color }} />
+                  <Box
+                    sx={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: "3px",
+                      backgroundColor: k.color,
+                    }}
+                  />
                   {k.label}
                 </Box>
               </MenuItem>
@@ -164,7 +240,13 @@ const EventDialog = ({ event, onClose }) => {
           <TextField
             size="small"
             label="Title"
-            placeholder={kind === "tasking" ? "e.g. XCS support" : kind === "servicing" ? "e.g. 6-monthly service" : ""}
+            placeholder={
+              kind === "tasking"
+                ? "e.g. XCS support"
+                : kind === "servicing"
+                  ? "e.g. 6-monthly service"
+                  : ""
+            }
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             autoFocus={!editing}
@@ -173,8 +255,21 @@ const EventDialog = ({ event, onClose }) => {
         </Box>
 
         {kind === "tasking" && (
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "180px 1fr" }, gap: 2, alignItems: "start" }}>
-            <TextField select size="small" label="Shows as" value={field} onChange={(e) => setField(e.target.value)}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "180px 1fr" },
+              gap: 2,
+              alignItems: "start",
+            }}
+          >
+            <TextField
+              select
+              size="small"
+              label="Shows as"
+              value={field}
+              onChange={(e) => setField(e.target.value)}
+            >
               {DEPLOYED_FIELDS.map((f) => (
                 <MenuItem key={f} value={f}>
                   {f}
@@ -217,7 +312,10 @@ const EventDialog = ({ event, onClose }) => {
             label="To (inclusive)"
             value={end}
             onChange={(e) => setEnd(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: start } }}
+            slotProps={{
+              inputLabel: { shrink: true },
+              htmlInput: { min: start },
+            }}
           />
           {!allDay && (
             <>
@@ -242,11 +340,21 @@ const EventDialog = ({ event, onClose }) => {
         </Box>
         <FormControlLabel
           sx={{ mt: -1 }}
-          control={<Checkbox size="small" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />}
+          control={
+            <Checkbox
+              size="small"
+              checked={allDay}
+              onChange={(e) => setAllDay(e.target.checked)}
+            />
+          }
           label={
             <Typography variant="body2">
               All day{" "}
-              <Typography component="span" variant="caption" sx={{ opacity: 0.7 }}>
+              <Typography
+                component="span"
+                variant="caption"
+                sx={{ opacity: 0.7 }}
+              >
                 (times are for information; the status changes for whole days)
               </Typography>
             </Typography>
@@ -265,10 +373,18 @@ const EventDialog = ({ event, onClose }) => {
               const { key, ...rest } = props;
               return (
                 <li key={key} {...rest}>
-                  <Checkbox size="small" checked={ticked} sx={{ mr: 1, p: 0.25 }} />
+                  <Checkbox
+                    size="small"
+                    checked={ticked}
+                    sx={{ mr: 1, p: 0.25 }}
+                  />
                   {v.mid}
                   {v.ownerName && (
-                    <Typography component="span" variant="caption" sx={{ ml: 1, opacity: 0.6 }}>
+                    <Typography
+                      component="span"
+                      variant="caption"
+                      sx={{ ml: 1, opacity: 0.6 }}
+                    >
                       {v.ownerName}
                     </Typography>
                   )}
@@ -277,7 +393,12 @@ const EventDialog = ({ event, onClose }) => {
             }}
             filterOptions={(opts, { inputValue }) => {
               const q = inputValue.trim().toUpperCase();
-              return q ? opts.filter((v) => v.mid.includes(q) || v.type.toUpperCase().includes(q)) : opts;
+              return q
+                ? opts.filter(
+                    (v) =>
+                      v.mid.includes(q) || v.type.toUpperCase().includes(q),
+                  )
+                : opts;
             }}
             value={selected}
             onChange={(_, list) => setVehicleIds(list.map((v) => v.id))}
@@ -291,14 +412,24 @@ const EventDialog = ({ event, onClose }) => {
               />
             )}
           />
-          <Box sx={{ display: "flex", gap: 1, mt: 1, flexWrap: "wrap", alignItems: "center" }}>
+          <Box
+            sx={{
+              display: "flex",
+              gap: 1,
+              mt: 1,
+              flexWrap: "wrap",
+              alignItems: "center",
+            }}
+          >
             <TextField
               select
               size="small"
               label="Add every vehicle of a type"
               value=""
               onChange={(e) => {
-                const add = options.filter((v) => v.type === e.target.value).map((v) => v.id);
+                const add = options
+                  .filter((v) => v.type === e.target.value)
+                  .map((v) => v.id);
                 setVehicleIds((ids) => [...new Set([...ids, ...add])]);
               }}
               sx={{ minWidth: 240, flex: { xs: 1, sm: "none" } }}
@@ -310,14 +441,23 @@ const EventDialog = ({ event, onClose }) => {
               ))}
             </TextField>
             {selected.length > 0 && (
-              <Button size="small" color="inherit" onClick={() => setVehicleIds([])}>
+              <Button
+                size="small"
+                color="inherit"
+                onClick={() => setVehicleIds([])}
+              >
                 Clear vehicles
               </Button>
             )}
           </Box>
           {event.otherVehicles > 0 && (
-            <Typography variant="caption" component="div" sx={{ mt: 0.5, opacity: 0.8 }}>
-              Also books {event.otherVehicles} vehicle(s) of other commanders (kept as they are).
+            <Typography
+              variant="caption"
+              component="div"
+              sx={{ mt: 0.5, opacity: 0.8 }}
+            >
+              Also books {event.otherVehicles} vehicle(s) of other commanders
+              (kept as they are).
             </Typography>
           )}
         </Box>
@@ -335,17 +475,27 @@ const EventDialog = ({ event, onClose }) => {
         {kindInfo.effect !== "none" && (
           <Typography variant="body2" sx={{ opacity: 0.8 }}>
             From {formatRange(start, end || start)} these vehicles will show as{" "}
-            <strong>{kindInfo.effect === "deployed" ? "DEPLOYED" : "UNAVAILABLE"}</strong> everywhere in the app, then go back to
-            normal by themselves.
+            <strong>
+              {kindInfo.effect === "deployed" ? "DEPLOYED" : "UNAVAILABLE"}
+            </strong>{" "}
+            everywhere in the app, then go back to normal by themselves.
           </Typography>
         )}
         {!editing && event.clearField && (
           <FormControlLabel
-            control={<Checkbox size="small" checked={clearAfter} onChange={(e) => setClearAfter(e.target.checked)} />}
+            control={
+              <Checkbox
+                size="small"
+                checked={clearAfter}
+                onChange={(e) => setClearAfter(e.target.checked)}
+              />
+            }
             label={
               <Typography variant="body2">
-                Clear <strong>{event.clearField.field}</strong> on these vehicles after saving, so the booking alone
-                controls their status (recommended; otherwise the old value stays after the booking ends)
+                Clear <strong>{event.clearField.field}</strong> on these
+                vehicles after saving, so the booking alone controls their
+                status (recommended; otherwise the old value stays after the
+                booking ends)
               </Typography>
             }
           />
@@ -361,7 +511,9 @@ const EventDialog = ({ event, onClose }) => {
         {editing && (
           <Typography variant="caption" sx={{ opacity: 0.6 }}>
             Made by {event.createdByName} on {formatDateTime(event.createdAt)}
-            {event.updatedAt ? ` · last changed by ${event.updatedBy} on ${formatDateTime(event.updatedAt)}` : ""}
+            {event.updatedAt
+              ? ` · last changed by ${event.updatedBy} on ${formatDateTime(event.updatedAt)}`
+              : ""}
           </Typography>
         )}
       </DialogContent>
@@ -372,10 +524,19 @@ const EventDialog = ({ event, onClose }) => {
               <Typography variant="body2" sx={{ mr: "auto", pl: 1 }}>
                 Delete this booking?
               </Typography>
-              <Button color="inherit" onClick={() => setConfirmDelete(false)} disabled={busy}>
+              <Button
+                color="inherit"
+                onClick={() => setConfirmDelete(false)}
+                disabled={busy}
+              >
                 Keep
               </Button>
-              <Button color="error" variant="contained" onClick={remove} disabled={busy}>
+              <Button
+                color="error"
+                variant="contained"
+                onClick={remove}
+                disabled={busy}
+              >
                 Delete
               </Button>
             </>
@@ -395,7 +556,12 @@ const EventDialog = ({ event, onClose }) => {
             <Button color="inherit" onClick={onClose} disabled={busy}>
               Cancel
             </Button>
-            <Button variant="contained" color="secondary" onClick={save} disabled={busy || !title.trim() || !start}>
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={save}
+              disabled={busy || !title.trim() || !start}
+            >
               {editing ? "Save" : "Create"}
             </Button>
           </>

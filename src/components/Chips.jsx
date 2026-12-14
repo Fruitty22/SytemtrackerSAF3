@@ -6,7 +6,12 @@ import { Box, Chip } from "@mui/material";
 import { issueCount, levelInfo } from "../utils/vehicle";
 import { useVehicles } from "../data/VehiclesContext";
 import { DEPLOYED_FIELDS } from "../../shared/config.js";
-import { hasBlockRecord, reasonText, statusLabel, STATUS_STYLE } from "../../shared/deployability.js";
+import {
+  hasBlockRecord,
+  reasonText,
+  statusLabel,
+  STATUS_STYLE,
+} from "../../shared/deployability.js";
 
 // AVAILABLE / DEPLOYED / UNAVAILABLE, worked out from the blocked fields and
 // maintenance items. Hover to see why it's not available.
@@ -18,7 +23,11 @@ export const DeployChip = memo(({ vehicle, ...props }) => {
       size="small"
       label={statusLabel(status)}
       color={STATUS_STYLE[status].color}
-      title={status === "available" ? undefined : `Because ${reasons.map(reasonText).join(", ")}`}
+      title={
+        status === "available"
+          ? undefined
+          : `Because ${reasons.map(reasonText).join(", ")}`
+      }
       {...props}
     />
   );
@@ -37,7 +46,16 @@ export const BlockedChip = memo(({ vehicle, ...props }) => {
         .map(([f, e]) => `${f}: ${e.value}`)
         .join(", ")
     : "";
-  return <Chip size="small" label="BLOCKED" color="error" variant="outlined" title={fields || undefined} {...props} />;
+  return (
+    <Chip
+      size="small"
+      label="BLOCKED"
+      color="error"
+      variant="outlined"
+      title={fields || undefined}
+      {...props}
+    />
+  );
 });
 
 // "2 × N" when maintenance items are N, nothing otherwise
@@ -48,7 +66,15 @@ export const IssuesChip = ({ vehicle, ...props }) => {
     .filter(([, e]) => levelInfo(e.level).problem)
     .map(([f]) => f)
     .join(", ");
-  return <Chip size="small" color="warning" label={`${issues} × N`} title={items} {...props} />;
+  return (
+    <Chip
+      size="small"
+      color="warning"
+      label={`${issues} × N`}
+      title={items}
+      {...props}
+    />
+  );
 };
 
 // What makes a vehicle NOT AVA, item by item: "AIRCON", "BII TOOL" (items marked N)
@@ -61,15 +87,23 @@ export const ReasonChips = memo(({ vehicle }) => {
   return (
     <Box
       title={reasons.map(reasonText).join(", ")}
-      sx={{ display: "flex", gap: 0.5, overflow: "hidden", alignItems: "center" }}
+      sx={{
+        display: "flex",
+        gap: 0.5,
+        overflow: "hidden",
+        alignItems: "center",
+      }}
     >
       {reasons.map((r) => {
-        const deployed = r.kind === "block" && DEPLOYED_FIELDS.includes(r.field);
+        const deployed =
+          r.kind === "block" && DEPLOYED_FIELDS.includes(r.field);
         return (
           <Chip
             key={`${r.field}|${r.value}`}
             size="small"
-            color={r.kind === "maintenance" ? "warning" : deployed ? "info" : "error"}
+            color={
+              r.kind === "maintenance" ? "warning" : deployed ? "info" : "error"
+            }
             variant={r.kind === "maintenance" ? "filled" : "outlined"}
             label={r.kind === "maintenance" ? r.field : reasonText(r)}
           />

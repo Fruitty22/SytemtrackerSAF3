@@ -18,7 +18,16 @@ const SIZES = {
 };
 
 // stack = logo on top, name centred under it (the login page on phones)
-const ArgusBrand = ({ size = "lg", node, color = "#fff", captionColor, badge = true, caption = true, stack = false, sx }) => {
+const ArgusBrand = ({
+  size = "lg",
+  node,
+  color = "#fff",
+  captionColor,
+  badge = true,
+  caption = true,
+  stack = false,
+  sx,
+}) => {
   const d = tokens("dark");
   const s = SIZES[size] ?? SIZES.lg;
   return (
@@ -28,7 +37,11 @@ const ArgusBrand = ({ size = "lg", node, color = "#fff", captionColor, badge = t
         alignItems: "center",
         gap: s.gap,
         minWidth: 0,
-        ...(stack && { flexDirection: "column", textAlign: "center", gap: 1.5 }),
+        ...(stack && {
+          flexDirection: "column",
+          textAlign: "center",
+          gap: 1.5,
+        }),
         ...sx,
       }}
     >

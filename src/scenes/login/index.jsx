@@ -85,14 +85,19 @@ const Field = ({ icon: Icon, password, onCapsLock, sx, ...props }) => {
                 size="small"
                 tabIndex={-1}
               >
-                {show ? <VisibilityOffOutlinedIcon fontSize="small" /> : <VisibilityOutlinedIcon fontSize="small" />}
+                {show ? (
+                  <VisibilityOffOutlinedIcon fontSize="small" />
+                ) : (
+                  <VisibilityOutlinedIcon fontSize="small" />
+                )}
               </IconButton>
             </InputAdornment>
           ) : undefined,
         },
         htmlInput: password
           ? {
-              onKeyUp: (e) => onCapsLock?.(e.getModifierState?.("CapsLock") ?? false),
+              onKeyUp: (e) =>
+                onCapsLock?.(e.getModifierState?.("CapsLock") ?? false),
               onBlur: () => onCapsLock?.(false),
             }
           : undefined,
@@ -155,7 +160,8 @@ const Login = () => {
     setCapsLock(false);
   };
 
-  const setField = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
+  const setField = (key) => (event) =>
+    setForm((f) => ({ ...f, [key]: event.target.value }));
 
   const run = async (action) => {
     setBusy(true);
@@ -190,10 +196,15 @@ const Login = () => {
       backgroundColor: fieldBg,
       transition: "box-shadow 0.15s, background-color 0.15s",
       "&:hover": { backgroundColor: "rgba(255,255,255,0.12)" },
-      "&.Mui-focused": { backgroundColor: "rgba(255,255,255,0.1)", boxShadow: `0 0 0 2px ${accent}` },
+      "&.Mui-focused": {
+        backgroundColor: "rgba(255,255,255,0.1)",
+        boxShadow: `0 0 0 2px ${accent}`,
+      },
     },
     // the label floats above the text; line it up with the text, right of the icon
-    "& .MuiInputLabel-root.MuiInputLabel-shrink": { transform: "translate(40px, 7px) scale(0.75)" },
+    "& .MuiInputLabel-root.MuiInputLabel-shrink": {
+      transform: "translate(40px, 7px) scale(0.75)",
+    },
     // stop the browser's autofill from painting a bright box over the field
     "& input:-webkit-autofill": {
       WebkitBoxShadow: `0 0 0 100px ${d.blueAccent[800]} inset`,
@@ -218,10 +229,17 @@ const Login = () => {
     border: "1px solid rgba(255,255,255,0.2)",
     backgroundColor: "rgba(255,255,255,0.07)",
     transition: "background-color 0.15s, border-color 0.15s",
-    "&:hover": { backgroundColor: "rgba(255,255,255,0.14)", borderColor: "rgba(255,255,255,0.4)" },
+    "&:hover": {
+      backgroundColor: "rgba(255,255,255,0.14)",
+      borderColor: "rgba(255,255,255,0.4)",
+    },
   };
 
-  const rowSx = { display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: "16px" };
+  const rowSx = {
+    display: "flex",
+    flexDirection: { xs: "column", sm: "row" },
+    gap: "16px",
+  };
   const submitSx = {
     py: 1.5,
     borderRadius: "12px",
@@ -231,7 +249,10 @@ const Login = () => {
     mt: 0.5,
     boxShadow: `0 8px 22px ${alpha(accent, 0.3)}`,
     transition: "transform 0.15s, box-shadow 0.15s",
-    "&:hover": { transform: "translateY(-1px)", boxShadow: `0 12px 28px ${alpha(accent, 0.42)}` },
+    "&:hover": {
+      transform: "translateY(-1px)",
+      boxShadow: `0 12px 28px ${alpha(accent, 0.42)}`,
+    },
     "&.Mui-disabled": { boxShadow: "none" },
   };
 
@@ -282,16 +303,37 @@ const Login = () => {
           }}
         >
           {/* ---------- the scene behind everything (the glass panel shows it through) ---------- */}
-          {orb({ width: 480, height: 480, top: -170, right: -110, background: `radial-gradient(circle, ${alpha(d.blueAccent[400], 0.5)} 0%, transparent 68%)` })}
-          {orb({ width: 420, height: 420, bottom: -190, left: -130, background: `radial-gradient(circle, ${alpha(d.greenAccent[500], 0.3)} 0%, transparent 68%)`, animationDelay: "-6s" })}
-          {orb({ width: 320, height: 320, top: "34%", left: "42%", background: `radial-gradient(circle, ${alpha(d.blueAccent[500], 0.4)} 0%, transparent 68%)`, animationDelay: "-11s" })}
+          {orb({
+            width: 480,
+            height: 480,
+            top: -170,
+            right: -110,
+            background: `radial-gradient(circle, ${alpha(d.blueAccent[400], 0.5)} 0%, transparent 68%)`,
+          })}
+          {orb({
+            width: 420,
+            height: 420,
+            bottom: -190,
+            left: -130,
+            background: `radial-gradient(circle, ${alpha(d.greenAccent[500], 0.3)} 0%, transparent 68%)`,
+            animationDelay: "-6s",
+          })}
+          {orb({
+            width: 320,
+            height: 320,
+            top: "34%",
+            left: "42%",
+            background: `radial-gradient(circle, ${alpha(d.blueAccent[500], 0.4)} 0%, transparent 68%)`,
+            animationDelay: "-11s",
+          })}
           <Box
             aria-hidden
             sx={{
               position: "absolute",
               inset: 0,
               pointerEvents: "none",
-              backgroundImage: "radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px)",
+              backgroundImage:
+                "radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px)",
               backgroundSize: "26px 26px",
             }}
           />
@@ -306,7 +348,8 @@ const Login = () => {
               bottom: 0,
               height: 32,
               borderTop: "1px solid rgba(255,255,255,0.22)",
-              background: "linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.32))",
+              background:
+                "linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.32))",
               "&::after": {
                 content: '""',
                 position: "absolute",
@@ -315,7 +358,8 @@ const Login = () => {
                 bottom: 11,
                 height: 3,
                 borderRadius: "2px",
-                backgroundImage: "linear-gradient(90deg, rgba(255,255,255,0.55) 30px, transparent 30px)",
+                backgroundImage:
+                  "linear-gradient(90deg, rgba(255,255,255,0.55) 30px, transparent 30px)",
                 backgroundSize: "70px 100%",
                 backgroundRepeat: "repeat-x",
                 animation: `${roll} 0.62s linear infinite`,
@@ -346,18 +390,47 @@ const Login = () => {
               <ArgusBrand size="xl" node={node?.key} />
 
               <Box>
-                <Typography sx={{ fontWeight: 800, fontSize: 40, lineHeight: 1.08, letterSpacing: "-0.01em" }}>
+                <Typography
+                  sx={{
+                    fontWeight: 800,
+                    fontSize: 40,
+                    lineHeight: 1.08,
+                    letterSpacing: "-0.01em",
+                  }}
+                >
                   Know what&rsquo;s
                   <br />
                   ready.
                 </Typography>
-                <Typography sx={{ mt: 1.5, color: "rgba(255,255,255,0.72)", maxWidth: 380, fontSize: 15 }}>
-                  One live view of availability, tasking and maintenance across your whole fleet.
+                <Typography
+                  sx={{
+                    mt: 1.5,
+                    color: "rgba(255,255,255,0.72)",
+                    maxWidth: 380,
+                    fontSize: 15,
+                  }}
+                >
+                  One live view of availability, tasking and maintenance across
+                  your whole fleet.
                 </Typography>
 
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, mt: 3.5 }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1.75,
+                    mt: 3.5,
+                  }}
+                >
                   {FEATURES.map(({ icon: Icon, title, text }) => (
-                    <Box key={title} sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>
+                    <Box
+                      key={title}
+                      sx={{
+                        display: "flex",
+                        gap: 1.5,
+                        alignItems: "flex-start",
+                      }}
+                    >
                       <Box
                         sx={{
                           width: 34,
@@ -372,8 +445,22 @@ const Login = () => {
                         <Icon sx={{ fontSize: 19 }} />
                       </Box>
                       <Box>
-                        <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.3 }}>{title}</Typography>
-                        <Typography sx={{ fontSize: 13, color: "rgba(255,255,255,0.65)", lineHeight: 1.4 }}>
+                        <Typography
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: 14,
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {title}
+                        </Typography>
+                        <Typography
+                          sx={{
+                            fontSize: 13,
+                            color: "rgba(255,255,255,0.65)",
+                            lineHeight: 1.4,
+                          }}
+                        >
                           {text}
                         </Typography>
                       </Box>
@@ -399,19 +486,38 @@ const Login = () => {
                 flexDirection: "column",
                 justifyContent: "center",
                 minWidth: 0,
-                background: "linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 100%)",
+                background:
+                  "linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 100%)",
                 backdropFilter: "blur(22px) saturate(150%)",
                 WebkitBackdropFilter: "blur(22px) saturate(150%)",
                 border: "1px solid rgba(255,255,255,0.16)",
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14), 0 20px 50px rgba(0,0,0,0.3)",
+                boxShadow:
+                  "inset 0 1px 0 rgba(255,255,255,0.14), 0 20px 50px rgba(0,0,0,0.3)",
               }}
             >
               {/* name shows here only on phones (the left panel is hidden there) */}
-              <ArgusBrand size="xl" stack node={node?.key} sx={{ display: { xs: "flex", md: "none" }, mb: 3, "& svg": { width: 128, height: 128 } }} />
+              <ArgusBrand
+                size="xl"
+                stack
+                node={node?.key}
+                sx={{
+                  display: { xs: "flex", md: "none" },
+                  mb: 3,
+                  "& svg": { width: 128, height: 128 },
+                }}
+              />
 
               {/* which node this login is for */}
               {node && (
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2, flexWrap: "wrap" }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    mb: 2,
+                    flexWrap: "wrap",
+                  }}
+                >
                   <Box
                     sx={{
                       px: 1.5,
@@ -448,11 +554,23 @@ const Login = () => {
               )}
               <Typography
                 variant="h2"
-                sx={{ fontWeight: 800, color: "#fff", fontSize: { xs: 28, sm: 34 }, letterSpacing: "-0.01em" }}
+                sx={{
+                  fontWeight: 800,
+                  color: "#fff",
+                  fontSize: { xs: 28, sm: 34 },
+                  letterSpacing: "-0.01em",
+                }}
               >
                 {tab === "login" ? "Welcome back" : "Create your account"}
               </Typography>
-              <Typography sx={{ color: "rgba(255,255,255,0.7)", mt: 0.75, mb: 2.5, fontSize: 14.5 }}>
+              <Typography
+                sx={{
+                  color: "rgba(255,255,255,0.7)",
+                  mt: 0.75,
+                  mb: 2.5,
+                  fontSize: 14.5,
+                }}
+              >
                 {tab === "login"
                   ? `Log in to ${node ? `the ${node.name}` : "your"} fleet dashboard.`
                   : "It takes less than a minute."}
@@ -486,8 +604,12 @@ const Login = () => {
                         fontWeight: 700,
                         fontSize: 14,
                         color: tab === value ? "#fff" : "rgba(255,255,255,0.6)",
-                        backgroundColor: tab === value ? "rgba(255,255,255,0.18)" : "transparent",
-                        boxShadow: tab === value ? "0 2px 8px rgba(0,0,0,0.2)" : "none",
+                        backgroundColor:
+                          tab === value
+                            ? "rgba(255,255,255,0.18)"
+                            : "transparent",
+                        boxShadow:
+                          tab === value ? "0 2px 8px rgba(0,0,0,0.2)" : "none",
                         transition: "all 0.15s",
                       }}
                     >
@@ -498,10 +620,15 @@ const Login = () => {
               )}
 
               {tab === "login" ? (
-                <Box component="form" onSubmit={handleLogin} sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                <Box
+                  component="form"
+                  onSubmit={handleLogin}
+                  sx={{ display: "flex", flexDirection: "column", gap: "16px" }}
+                >
                   {emptyNode && (
                     <Alert severity="info">
-                      This node has no accounts yet. The Super Admin logs in here to set it up and create its Admin.
+                      This node has no accounts yet. The Super Admin logs in
+                      here to set it up and create its Admin.
                     </Alert>
                   )}
                   <Field
@@ -525,13 +652,23 @@ const Login = () => {
                       sx={fieldSx}
                     />
                     {capsLock && (
-                      <Typography sx={{ mt: 0.75, ml: 0.5, fontSize: 12.5, color: darkTheme.palette.warning.main }}>
+                      <Typography
+                        sx={{
+                          mt: 0.75,
+                          ml: 0.5,
+                          fontSize: 12.5,
+                          color: darkTheme.palette.warning.main,
+                        }}
+                      >
                         Caps Lock is on
                       </Typography>
                     )}
                   </Box>
                   {idleNotice && !error && (
-                    <Alert severity="info">You were logged out after 15 minutes without activity. Log in again to carry on.</Alert>
+                    <Alert severity="info">
+                      You were logged out after 15 minutes without activity. Log
+                      in again to carry on.
+                    </Alert>
                   )}
                   {error && <Alert severity="error">{error}</Alert>}
                   <Button
@@ -540,23 +677,40 @@ const Login = () => {
                     variant="contained"
                     size="large"
                     disabled={busy || !username || !password}
-                    endIcon={busy ? <CircularProgress size={18} color="inherit" /> : <ArrowForwardIcon />}
+                    endIcon={
+                      busy ? (
+                        <CircularProgress size={18} color="inherit" />
+                      ) : (
+                        <ArrowForwardIcon />
+                      )
+                    }
                     sx={submitSx}
                   >
                     {busy ? "Logging in" : "Log in"}
                   </Button>
-                  <Typography sx={{ textAlign: "center", fontSize: 13, color: "rgba(255,255,255,0.55)", mt: 0.5 }}>
+                  <Typography
+                    sx={{
+                      textAlign: "center",
+                      fontSize: 13,
+                      color: "rgba(255,255,255,0.55)",
+                      mt: 0.5,
+                    }}
+                  >
                     {signupOpen
                       ? "Forgot your password? Ask your Admin to reset it."
                       : "No account yet, or forgot your password? Ask your Admin."}
                   </Typography>
                 </Box>
               ) : (
-                <Box component="form" onSubmit={handleSignup} sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                <Box
+                  component="form"
+                  onSubmit={handleSignup}
+                  sx={{ display: "flex", flexDirection: "column", gap: "16px" }}
+                >
                   {isFirstAccount && (
                     <Alert severity="info">
-                      No accounts yet. The first account you create becomes the Admin, who can see every vehicle and
-                      manage accounts.
+                      No accounts yet. The first account you create becomes the
+                      Admin, who can see every vehicle and manage accounts.
                     </Alert>
                   )}
                   <Box sx={rowSx}>
@@ -606,8 +760,20 @@ const Login = () => {
                     color="secondary"
                     variant="contained"
                     size="large"
-                    disabled={busy || !form.name || !form.username || !form.password || !form.confirm}
-                    endIcon={busy ? <CircularProgress size={18} color="inherit" /> : <ArrowForwardIcon />}
+                    disabled={
+                      busy ||
+                      !form.name ||
+                      !form.username ||
+                      !form.password ||
+                      !form.confirm
+                    }
+                    endIcon={
+                      busy ? (
+                        <CircularProgress size={18} color="inherit" />
+                      ) : (
+                        <ArrowForwardIcon />
+                      )
+                    }
                     sx={submitSx}
                   >
                     {busy ? "Creating account" : "Create account"}

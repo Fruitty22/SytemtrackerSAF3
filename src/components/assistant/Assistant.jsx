@@ -44,7 +44,12 @@ const ALLOWED = [
 ];
 
 // one-tap follow-ups shown above the input once a chat has started
-const QUICK = ["How many are down?", "What's on tasking?", "Top problems", "Undo"];
+const QUICK = [
+  "How many are down?",
+  "What's on tasking?",
+  "Top problems",
+  "Undo",
+];
 
 const SUGGESTIONS = {
   admin: [
@@ -79,15 +84,17 @@ const store = (key, items) => {
 
 // a little formatting: **bold**, `code`, "- " bullets, numbered lines
 function inline(text) {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
-    part.startsWith("**") && part.endsWith("**") ? (
-      <strong key={i}>{part.slice(2, -2)}</strong>
-    ) : part.startsWith("`") && part.endsWith("`") ? (
-      <code key={i}>{part.slice(1, -1)}</code>
-    ) : (
-      <Fragment key={i}>{part}</Fragment>
-    )
-  );
+  return text
+    .split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+    .map((part, i) =>
+      part.startsWith("**") && part.endsWith("**") ? (
+        <strong key={i}>{part.slice(2, -2)}</strong>
+      ) : part.startsWith("`") && part.endsWith("`") ? (
+        <code key={i}>{part.slice(1, -1)}</code>
+      ) : (
+        <Fragment key={i}>{part}</Fragment>
+      ),
+    );
 }
 function Formatted({ text }) {
   return text.split("\n").map((line, i) => {
@@ -101,7 +108,12 @@ function Formatted({ text }) {
         key={i}
         variant="body2"
         component="div"
-        sx={{ pl: bullet ? 2 : 0, textIndent: bullet ? -10 : 0, fontWeight: heading ? 700 : 400, mb: 0.25 }}
+        sx={{
+          pl: bullet ? 2 : 0,
+          textIndent: bullet ? -10 : 0,
+          fontWeight: heading ? 700 : 400,
+          mb: 0.25,
+        }}
       >
         {bullet && "• "}
         {inline(content)}
@@ -115,7 +127,15 @@ const ActionCard = ({ action, onConfirm, onCancel }) => {
   const failed = action.state === "failed";
   const cancelled = action.state === "cancelled";
   return (
-    <Paper variant="outlined" sx={{ p: 1.25, mt: 1, opacity: cancelled ? 0.55 : 1, borderColor: done ? "success.main" : failed ? "error.main" : undefined }}>
+    <Paper
+      variant="outlined"
+      sx={{
+        p: 1.25,
+        mt: 1,
+        opacity: cancelled ? 0.55 : 1,
+        borderColor: done ? "success.main" : failed ? "error.main" : undefined,
+      }}
+    >
       <Typography variant="body2" sx={{ fontWeight: 700 }}>
         {action.title}
       </Typography>
@@ -128,13 +148,21 @@ const ActionCard = ({ action, onConfirm, onCancel }) => {
       ))}
       {action.statusAfter && (
         <Typography variant="caption" component="div" sx={{ opacity: 0.8 }}>
-          Status: {action.statusBefore && action.statusBefore !== action.statusAfter ? `${action.statusBefore} → ` : ""}
+          Status:{" "}
+          {action.statusBefore && action.statusBefore !== action.statusAfter
+            ? `${action.statusBefore} → `
+            : ""}
           {action.statusAfter}
         </Typography>
       )}
       {action.state === "pending" && (
         <Box sx={{ display: "flex", gap: 1, mt: 1 }}>
-          <Button size="small" variant="contained" color="secondary" onClick={onConfirm}>
+          <Button
+            size="small"
+            variant="contained"
+            color="secondary"
+            onClick={onConfirm}
+          >
             Confirm
           </Button>
           <Button size="small" color="inherit" onClick={onCancel}>
@@ -142,9 +170,15 @@ const ActionCard = ({ action, onConfirm, onCancel }) => {
           </Button>
         </Box>
       )}
-      {action.state === "saving" && <CircularProgress size={18} sx={{ mt: 1 }} />}
+      {action.state === "saving" && (
+        <CircularProgress size={18} sx={{ mt: 1 }} />
+      )}
       {done && (
-        <Typography variant="caption" color="success.main" sx={{ fontWeight: 700 }}>
+        <Typography
+          variant="caption"
+          color="success.main"
+          sx={{ fontWeight: 700 }}
+        >
           Saved
         </Typography>
       )}
@@ -213,10 +247,15 @@ const Assistant = () => {
     setBusy(true);
     try {
       // what the chat was about so far ("those", "same for luv", "undo")
-      const context = [...items].reverse().find((m) => m.context)?.context ?? null;
+      const context =
+        [...items].reverse().find((m) => m.context)?.context ?? null;
       const data = await api("/assistant/chat", {
         method: "POST",
-        body: { messages: next.map(({ role, content }) => ({ role, content })), page, context },
+        body: {
+          messages: next.map(({ role, content }) => ({ role, content })),
+          page,
+          context,
+        },
       });
       setItems((list) => [
         ...list,
@@ -224,9 +263,14 @@ const Assistant = () => {
           role: "assistant",
           content: data.reply,
           context: data.context ?? null,
-          actions: (data.actions ?? []).map((a) => ({ ...a, state: "pending" })),
+          actions: (data.actions ?? []).map((a) => ({
+            ...a,
+            state: "pending",
+          })),
           // vague question: the readings the assistant offers, as buttons
-          choices: Array.isArray(data.choices) ? data.choices.slice(0, 4) : undefined,
+          choices: Array.isArray(data.choices)
+            ? data.choices.slice(0, 4)
+            : undefined,
         },
       ]);
     } catch (err) {
@@ -238,17 +282,39 @@ const Assistant = () => {
 
   const setAction = (msgIndex, id, changes) =>
     setItems((list) =>
-      list.map((m, i) => (i === msgIndex ? { ...m, actions: m.actions.map((a) => (a.id === id ? { ...a, ...changes } : a)) } : m))
+      list.map((m, i) =>
+        i === msgIndex
+          ? {
+              ...m,
+              actions: m.actions.map((a) =>
+                a.id === id ? { ...a, ...changes } : a,
+              ),
+            }
+          : m,
+      ),
     );
 
   const confirm = async (msgIndex, action) => {
-    const ok = ALLOWED.some((a) => a.method === action.request.method && a.re.test(action.request.path));
-    if (!ok) return setAction(msgIndex, action.id, { state: "failed", error: "This kind of change isn't allowed from the chat." });
+    const ok = ALLOWED.some(
+      (a) =>
+        a.method === action.request.method && a.re.test(action.request.path),
+    );
+    if (!ok)
+      return setAction(msgIndex, action.id, {
+        state: "failed",
+        error: "This kind of change isn't allowed from the chat.",
+      });
     setAction(msgIndex, action.id, { state: "saving" });
     try {
-      const vehicleId = action.request.method === "PATCH" && action.request.path.match(/^\/vehicles\/([\w-]+)$/)?.[1];
+      const vehicleId =
+        action.request.method === "PATCH" &&
+        action.request.path.match(/^\/vehicles\/([\w-]+)$/)?.[1];
       if (vehicleId) await updateVehicle(vehicleId, action.request.body);
-      else await api(action.request.path, { method: action.request.method, body: action.request.body });
+      else
+        await api(action.request.path, {
+          method: action.request.method,
+          body: action.request.body,
+        });
       setAction(msgIndex, action.id, { state: "saved" });
       return true;
     } catch (err) {
@@ -258,7 +324,11 @@ const Assistant = () => {
   };
 
   // after confirming, tell the assistant (in the history) what was saved
-  const note = (text) => setItems((list) => [...list, { role: "assistant", content: text, system: true }]);
+  const note = (text) =>
+    setItems((list) => [
+      ...list,
+      { role: "assistant", content: text, system: true },
+    ]);
 
   const confirmOne = async (msgIndex, action) => {
     const saved = await confirm(msgIndex, action);
@@ -266,7 +336,9 @@ const Assistant = () => {
     note(saved ? `(Saved: ${action.title}.)` : `(Not saved: ${action.title}.)`);
   };
   const confirmAll = async (msgIndex) => {
-    const pending = items[msgIndex].actions.filter((a) => a.state === "pending");
+    const pending = items[msgIndex].actions.filter(
+      (a) => a.state === "pending",
+    );
     let saved = 0;
     for (const a of pending) if (await confirm(msgIndex, a)) saved += 1;
     await refresh();
@@ -292,13 +364,30 @@ const Assistant = () => {
         borderRadius: phone ? 0 : 2,
         overflow: "hidden",
         // glass look: the chat is a frosted pop-up too
-        ...(theme.argus?.glass ? { ...glassSurface(theme, "popup"), borderRadius: phone ? 0 : "20px" } : {}),
+        ...(theme.argus?.glass
+          ? {
+              ...glassSurface(theme, "popup"),
+              borderRadius: phone ? 0 : "20px",
+            }
+          : {}),
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 2, py: 1.25, bgcolor: "secondary.main", color: "secondary.contrastText" }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 1,
+          px: 2,
+          py: 1.25,
+          bgcolor: "secondary.main",
+          color: "secondary.contrastText",
+        }}
+      >
         <SmartToyOutlinedIcon />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 700, lineHeight: 1.2 }}>Fleet assistant</Typography>
+          <Typography sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+            Fleet assistant
+          </Typography>
           {mode && (
             <Typography variant="caption" sx={{ opacity: 0.85 }}>
               {mode === "Built-in" ? "Built-in · free · works offline" : mode}
@@ -306,32 +395,66 @@ const Assistant = () => {
           )}
         </Box>
         <Tooltip title="Clear the chat">
-          <IconButton size="small" color="inherit" onClick={() => setItems([])} disabled={busy}>
+          <IconButton
+            size="small"
+            color="inherit"
+            onClick={() => setItems([])}
+            disabled={busy}
+          >
             <DeleteSweepOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-        <IconButton size="small" color="inherit" onClick={() => setOpen(false)} aria-label="Close the assistant">
+        <IconButton
+          size="small"
+          color="inherit"
+          onClick={() => setOpen(false)}
+          aria-label="Close the assistant"
+        >
           <CloseIcon fontSize="small" />
         </IconButton>
       </Box>
 
-      <Box sx={{ flex: 1, overflowY: "auto", p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
+      <Box
+        sx={{
+          flex: 1,
+          overflowY: "auto",
+          p: 1.5,
+          display: "flex",
+          flexDirection: "column",
+          gap: 1,
+        }}
+      >
         {items.length === 0 && (
           <Box>
             <Typography variant="body2" sx={{ mb: 1 }}>
-              Hi {user.name}! Ask me how to use any page, about your vehicles, or to make a change - I&rsquo;ll show
-              each change for you to confirm before anything is saved.
+              Hi {user.name}! Ask me how to use any page, about your vehicles,
+              or to make a change - I&rsquo;ll show each change for you to
+              confirm before anything is saved.
             </Typography>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
               {(SUGGESTIONS[user.role] ?? SUGGESTIONS.commander).map((s) => (
-                <Chip key={s} label={s} size="small" variant="outlined" onClick={() => send(s)} sx={{ height: "auto", "& .MuiChip-label": { whiteSpace: "normal", py: 0.5 } }} />
+                <Chip
+                  key={s}
+                  label={s}
+                  size="small"
+                  variant="outlined"
+                  onClick={() => send(s)}
+                  sx={{
+                    height: "auto",
+                    "& .MuiChip-label": { whiteSpace: "normal", py: 0.5 },
+                  }}
+                />
               ))}
             </Box>
           </Box>
         )}
         {items.map((m, i) =>
           m.system ? (
-            <Typography key={i} variant="caption" sx={{ alignSelf: "center", opacity: 0.7 }}>
+            <Typography
+              key={i}
+              variant="caption"
+              sx={{ alignSelf: "center", opacity: 0.7 }}
+            >
               {m.content.replace(/^\(|\)$/g, "")}
             </Typography>
           ) : (
@@ -344,21 +467,46 @@ const Assistant = () => {
                 py: 1,
                 borderRadius: 2,
                 bgcolor: m.role === "user" ? "secondary.main" : "action.hover",
-                color: m.role === "user" ? "secondary.contrastText" : "text.primary",
+                color:
+                  m.role === "user" ? "secondary.contrastText" : "text.primary",
               }}
             >
-              {m.role === "user" ? <Typography variant="body2">{m.content}</Typography> : <Formatted text={m.content} />}
+              {m.role === "user" ? (
+                <Typography variant="body2">{m.content}</Typography>
+              ) : (
+                <Formatted text={m.content} />
+              )}
               {m.actions?.map((a) => (
-                <ActionCard key={a.id} action={a} onConfirm={() => confirmOne(i, a)} onCancel={() => cancelOne(i, a)} />
+                <ActionCard
+                  key={a.id}
+                  action={a}
+                  onConfirm={() => confirmOne(i, a)}
+                  onCancel={() => cancelOne(i, a)}
+                />
               ))}
               {m.actions?.filter((a) => a.state === "pending").length > 1 && (
-                <Button size="small" variant="outlined" color="secondary" sx={{ mt: 1 }} onClick={() => confirmAll(i)}>
-                  Confirm all {m.actions.filter((a) => a.state === "pending").length}
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="secondary"
+                  sx={{ mt: 1 }}
+                  onClick={() => confirmAll(i)}
+                >
+                  Confirm all{" "}
+                  {m.actions.filter((a) => a.state === "pending").length}
                 </Button>
               )}
               {/* tap to answer (only on the latest reply) */}
               {m.choices?.length > 0 && i === items.length - 1 && (
-                <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.75, mt: 1 }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    gap: 0.75,
+                    mt: 1,
+                  }}
+                >
                   {m.choices.map((c) => (
                     <Chip
                       key={c}
@@ -368,16 +516,22 @@ const Assistant = () => {
                       variant="outlined"
                       disabled={busy}
                       onClick={() => send(c)}
-                      sx={{ height: "auto", maxWidth: "100%", "& .MuiChip-label": { whiteSpace: "normal", py: 0.5 } }}
+                      sx={{
+                        height: "auto",
+                        maxWidth: "100%",
+                        "& .MuiChip-label": { whiteSpace: "normal", py: 0.5 },
+                      }}
                     />
                   ))}
                 </Box>
               )}
             </Box>
-          )
+          ),
         )}
         {busy && (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, opacity: 0.7 }}>
+          <Box
+            sx={{ display: "flex", alignItems: "center", gap: 1, opacity: 0.7 }}
+          >
             <CircularProgress size={16} />
             <Typography variant="caption">Looking into it...</Typography>
           </Box>
@@ -387,9 +541,26 @@ const Assistant = () => {
       </Box>
 
       {items.length > 0 && !busy && (
-        <Box sx={{ display: "flex", gap: 0.75, px: 1.25, pt: 1, overflowX: "auto", "&::-webkit-scrollbar": { display: "none" } }}>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 0.75,
+            px: 1.25,
+            pt: 1,
+            overflowX: "auto",
+            "&::-webkit-scrollbar": { display: "none" },
+          }}
+        >
           {QUICK.map((s) => (
-            <Chip key={s} label={s} size="small" variant="outlined" color="secondary" onClick={() => send(s)} sx={{ flexShrink: 0 }} />
+            <Chip
+              key={s}
+              label={s}
+              size="small"
+              variant="outlined"
+              color="secondary"
+              onClick={() => send(s)}
+              sx={{ flexShrink: 0 }}
+            />
           ))}
         </Box>
       )}
@@ -399,7 +570,13 @@ const Assistant = () => {
           e.preventDefault();
           send();
         }}
-        sx={{ display: "flex", gap: 1, p: 1.25, borderTop: 1, borderColor: "divider" }}
+        sx={{
+          display: "flex",
+          gap: 1,
+          p: 1.25,
+          borderTop: 1,
+          borderColor: "divider",
+        }}
       >
         <TextField
           size="small"
@@ -415,9 +592,19 @@ const Assistant = () => {
               send();
             }
           }}
-          slotProps={{ htmlInput: { maxLength: 2000, "aria-label": "Message to the assistant" } }}
+          slotProps={{
+            htmlInput: {
+              maxLength: 2000,
+              "aria-label": "Message to the assistant",
+            },
+          }}
         />
-        <IconButton type="submit" color="secondary" disabled={busy || !input.trim()} aria-label="Send">
+        <IconButton
+          type="submit"
+          color="secondary"
+          disabled={busy || !input.trim()}
+          aria-label="Send"
+        >
           <SendIcon />
         </IconButton>
       </Box>
@@ -466,7 +653,14 @@ const Assistant = () => {
   }
 
   return (
-    <Box sx={{ position: "fixed", right: { xs: 14, md: 20 }, bottom: { xs: 14, md: 20 }, zIndex: 1200 }}>
+    <Box
+      sx={{
+        position: "fixed",
+        right: { xs: 14, md: 20 },
+        bottom: { xs: 14, md: 20 },
+        zIndex: 1200,
+      }}
+    >
       <Tooltip title="Ask the fleet assistant" placement="left">
         <Fab
           color="secondary"

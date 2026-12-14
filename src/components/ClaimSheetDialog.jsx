@@ -44,7 +44,7 @@ const ClaimSheetDialog = ({ onClose }) => {
       setDone(
         sheet?.claimedBy
           ? `You now share "${picked}" with ${sheet.claimedBy}. Its vehicles show for both of you.`
-          : `"${picked}" is now linked to your account. ${moved} vehicle(s) moved to you.`
+          : `"${picked}" is now linked to your account. ${moved} vehicle(s) moved to you.`,
       );
       setPicked("");
       load();
@@ -71,8 +71,10 @@ const ClaimSheetDialog = ({ onClose }) => {
   };
 
   const mine = sheets?.filter((s) => s.mine) ?? [];
-  const available = sheets?.filter((s) => !s.mine && (!s.claimedBy || s.canJoin)) ?? [];
-  const taken = sheets?.filter((s) => !s.mine && s.claimedBy && !s.canJoin) ?? [];
+  const available =
+    sheets?.filter((s) => !s.mine && (!s.claimedBy || s.canJoin)) ?? [];
+  const taken =
+    sheets?.filter((s) => !s.mine && s.claimedBy && !s.canJoin) ?? [];
 
   return (
     <Dialog open onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
@@ -89,16 +91,37 @@ const ClaimSheetDialog = ({ onClose }) => {
             )}
             {mine.length > 0 && (
               <Box sx={{ mb: 2 }}>
-                <Typography sx={{ fontWeight: 700, mb: 0.5 }}>Your sheet(s)</Typography>
+                <Typography sx={{ fontWeight: 700, mb: 0.5 }}>
+                  Your sheet(s)
+                </Typography>
                 {mine.map((s) => (
-                  <Box key={s.name} sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                  <Box
+                    key={s.name}
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1,
+                      flexWrap: "wrap",
+                    }}
+                  >
                     <Typography sx={{ flex: 1 }}>
                       {s.name}
-                      <Typography component="span" variant="body2" sx={{ ml: 1, opacity: 0.7 }}>
-                        {s.claimedBy.includes("&") ? `shared: ${s.claimedBy}` : ""}
+                      <Typography
+                        component="span"
+                        variant="body2"
+                        sx={{ ml: 1, opacity: 0.7 }}
+                      >
+                        {s.claimedBy.includes("&")
+                          ? `shared: ${s.claimedBy}`
+                          : ""}
                       </Typography>
                     </Typography>
-                    <Button size="small" color="inherit" disabled={busy} onClick={() => leave(s.name)}>
+                    <Button
+                      size="small"
+                      color="inherit"
+                      disabled={busy}
+                      onClick={() => leave(s.name)}
+                    >
                       Leave
                     </Button>
                   </Box>
@@ -119,8 +142,17 @@ const ClaimSheetDialog = ({ onClose }) => {
             ) : (
               <List dense disablePadding>
                 {available.map((s) => (
-                  <ListItemButton key={s.name} onClick={() => setPicked(s.name)} selected={picked === s.name}>
-                    <Radio size="small" checked={picked === s.name} tabIndex={-1} sx={{ mr: 1 }} />
+                  <ListItemButton
+                    key={s.name}
+                    onClick={() => setPicked(s.name)}
+                    selected={picked === s.name}
+                  >
+                    <Radio
+                      size="small"
+                      checked={picked === s.name}
+                      tabIndex={-1}
+                      sx={{ mr: 1 }}
+                    />
                     <ListItemText
                       primary={s.name}
                       secondary={
@@ -135,8 +167,9 @@ const ClaimSheetDialog = ({ onClose }) => {
             )}
             {taken.length > 0 && (
               <Typography variant="body2" sx={{ mt: 2, opacity: 0.7 }}>
-                Linked to someone else: {taken.map((s) => `${s.name} (${s.claimedBy})`).join(", ")}.
-                If one of these is yours, ask an Admin to add you.
+                Linked to someone else:{" "}
+                {taken.map((s) => `${s.name} (${s.claimedBy})`).join(", ")}. If
+                one of these is yours, ask an Admin to add you.
               </Typography>
             )}
           </>
@@ -151,8 +184,15 @@ const ClaimSheetDialog = ({ onClose }) => {
         <Button onClick={onClose} color="inherit" disabled={busy}>
           Close
         </Button>
-        <Button variant="contained" color="secondary" disabled={busy || !picked} onClick={claim}>
-          {sheets?.find((s) => s.name === picked)?.claimedBy ? "Share this sheet" : "This sheet is mine"}
+        <Button
+          variant="contained"
+          color="secondary"
+          disabled={busy || !picked}
+          onClick={claim}
+        >
+          {sheets?.find((s) => s.name === picked)?.claimedBy
+            ? "Share this sheet"
+            : "This sheet is mine"}
         </Button>
       </DialogActions>
     </Dialog>

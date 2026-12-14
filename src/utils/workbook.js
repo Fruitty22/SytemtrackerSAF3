@@ -12,7 +12,12 @@
 // Plain functions (no React), so they're easy to test and adjust.
 import { normalizeLevel } from "./vehicle.js";
 import { sheetKey, nameInSheet } from "../../shared/naming.js";
-import { isCoreField, matchCriteria, normalizeTitle, titlesMatch } from "../../shared/titles.js";
+import {
+  isCoreField,
+  matchCriteria,
+  normalizeTitle,
+  titlesMatch,
+} from "../../shared/titles.js";
 import {
   SVC_STATUS_FIELD,
   cleanBlockValue,
@@ -36,7 +41,8 @@ export const CONFIG_SHEETS = [
   "Criteria List",
   "Disregard List",
 ];
-export const isConfigSheet = (name) => CONFIG_SHEETS.some((s) => sheetKey(s) === sheetKey(name));
+export const isConfigSheet = (name) =>
+  CONFIG_SHEETS.some((s) => sheetKey(s) === sheetKey(name));
 
 // 0 -> A, 25 -> Z, 26 -> AA ...
 export const columnLetter = (index) => {
@@ -54,14 +60,22 @@ const cellText = (row, index) =>
 // A MID cell: has a digit, is short, isn't a sentence
 export const looksLikeMid = (value) => {
   const text = String(value ?? "").trim();
-  return text.length > 0 && text.length <= 20 && /\d/.test(text) && !/\s{2,}/.test(text);
+  return (
+    text.length > 0 &&
+    text.length <= 20 &&
+    /\d/.test(text) &&
+    !/\s{2,}/.test(text)
+  );
 };
 
 // a heading that is just "MID", "MID NO.", "MID NUMBER", "MID #"
 const PLAIN_MID_HEADER = /^MID\s*(NO\.?|NUMBER|NUM|#)?\s*:?$/i;
 
 // criteria that are counted (Maintenance / Blocked), not "ignore"
-const counted = (criteria) => criteria.filter((c) => c.category === "MAINTENANCE" || c.category === "BLOCKED");
+const counted = (criteria) =>
+  criteria.filter(
+    (c) => c.category === "MAINTENANCE" || c.category === "BLOCKED",
+  );
 
 // Columns that are criteria, like the macro's GetColByTitle: for each criteria,
 // the first column whose title means the same.
@@ -70,7 +84,10 @@ export function findFieldColumns(header, criteria, skip = []) {
   const columns = {};
   const used = new Set(skip.filter((i) => i !== "" && i != null));
   for (const c of counted(criteria)) {
-    const i = header.findIndex((h, index) => !used.has(index) && String(h ?? "").trim() && titlesMatch(h, c.name));
+    const i = header.findIndex(
+      (h, index) =>
+        !used.has(index) && String(h ?? "").trim() && titlesMatch(h, c.name),
+    );
     if (i >= 0) {
       columns[c.name] = i;
       used.add(i);
@@ -84,9 +101,16 @@ export function findFieldColumns(header, criteria, skip = []) {
 export function unclassifiedColumns(header, criteria, layout) {
   const out = [];
   header.forEach((raw, index) => {
-    const title = String(raw ?? "").replace(/\s+/g, " ").trim();
+    const title = String(raw ?? "")
+      .replace(/\s+/g, " ")
+      .trim();
     if (!title || index === layout?.mid || index === layout?.type) return;
-    if (index === layout?.vorIn || index === layout?.vorOut || index === layout?.remarks) return;
+    if (
+      index === layout?.vorIn ||
+      index === layout?.vorOut ||
+      index === layout?.remarks
+    )
+      return;
     if (isCoreField(title)) return;
     if (matchCriteria(title, criteria)) return;
     out.push({ title, index });
@@ -113,14 +137,23 @@ export function detectLayout(rows, criteria) {
         if (looksLikeMid(rows[k]?.[c])) count += 1;
       }
       if (count > 0) {
-        candidates.push({ r, c, count, plain: PLAIN_MID_HEADER.test(heading), filled });
+        candidates.push({
+          r,
+          c,
+          count,
+          plain: PLAIN_MID_HEADER.test(heading),
+          filled,
+        });
       }
     });
   }
   if (candidates.length === 0) return null;
   // prefer a plain "MID" heading, then more MIDs under it, then a fuller header row
   candidates.sort(
-    (a, b) => Number(b.plain) - Number(a.plain) || b.count - a.count || b.filled - a.filled
+    (a, b) =>
+      Number(b.plain) - Number(a.plain) ||
+      b.count - a.count ||
+      b.filled - a.filled,
   );
   const best = candidates[0];
   return layoutFromHeader(rows, best.r + 1, best.c, criteria);
@@ -142,14 +175,18 @@ export function headerTitles(rows, headerRow, mid) {
     if (!row.some((cell) => String(cell ?? "").trim())) break;
     count += 1;
   }
-  const width = Math.max(...rows.slice(top, top + count).map((row) => row?.length ?? 0), 0);
+  const width = Math.max(
+    ...rows.slice(top, top + count).map((row) => row?.length ?? 0),
+    0,
+  );
   const titles = [];
   for (let c = 0; c < width; c += 1) {
     let title = "";
     for (let r = top + count - 1; r >= top && !title; r -= 1) {
       const text = String(rows[r]?.[c] ?? "").trim();
       // a lone "Last" / "Next" under a title is a sub-label, not the column's name
-      if (text && !(r > top && /^(LAST|NEXT|DATE|NO\.?)$/i.test(text))) title = text;
+      if (text && !(r > top && /^(LAST|NEXT|DATE|NO\.?)$/i.test(text)))
+        title = text;
     }
     titles.push(title);
   }
@@ -157,19 +194,36 @@ export function headerTitles(rows, headerRow, mid) {
 }
 
 // The layout for a given header row (Excel row number) and MID column
-export function layoutFromHeader(rows, headerRow, mid, criteria, overrides = {}) {
+export function layoutFromHeader(
+  rows,
+  headerRow,
+  mid,
+  criteria,
+  overrides = {},
+) {
   const { titles, rows: headerRows } = headerTitles(rows, headerRow, mid);
   const raw = titles;
   const upper = raw.map((h) => h.toUpperCase());
   const find = (test) => {
-    const i = raw.findIndex((h, index) => index !== mid && h && test(h, upper[index]));
+    const i = raw.findIndex(
+      (h, index) => index !== mid && h && test(h, upper[index]),
+    );
     return i >= 0 ? i : "";
   };
-  let type = "type" in overrides ? overrides.type : find((h) => titlesMatch(h, "VEHICLE TYPE"));
-  if (type === "") type = find((_, u) => /TYPE/.test(u) || /PLATFORM|MODEL/.test(u) || /^VEH(ICLE)?S?$/.test(u));
+  let type =
+    "type" in overrides
+      ? overrides.type
+      : find((h) => titlesMatch(h, "VEHICLE TYPE"));
+  if (type === "")
+    type = find(
+      (_, u) =>
+        /TYPE/.test(u) || /PLATFORM|MODEL/.test(u) || /^VEH(ICLE)?S?$/.test(u),
+    );
   const remarks = find((h) => titlesMatch(h, "REMARK"));
   // the VOR dates (used to work out SVC STATUS, not criteria themselves)
-  const vorIn = find((_, u) => /VOR/.test(u) && /IN\b|DATE/.test(u) && !/OUT/.test(u));
+  const vorIn = find(
+    (_, u) => /VOR/.test(u) && /IN\b|DATE/.test(u) && !/OUT/.test(u),
+  );
   const vorOut = find((_, u) => /DATE OUT|VOR.*OUT/.test(u));
   return {
     headerRow,
@@ -181,7 +235,13 @@ export function layoutFromHeader(rows, headerRow, mid, criteria, overrides = {})
     vorIn,
     vorOut,
     fixedType: overrides.fixedType ?? "",
-    fields: findFieldColumns(raw, criteria, [mid, type, remarks, vorIn, vorOut]),
+    fields: findFieldColumns(raw, criteria, [
+      mid,
+      type,
+      remarks,
+      vorIn,
+      vorOut,
+    ]),
   };
 }
 
@@ -201,7 +261,12 @@ export function layoutFromHeader(rows, headerRow, mid, criteria, overrides = {})
 //   - SVC STATUS from its words, its colour, VOR- DATE IN or a cyan MID
 //     (VOR / WORKSHOP / NOT DEPLOYABLE... blank = deployable); "Loaned out"
 //     goes into TLOAN; the VOR dates go into the status remark
-export function readVehicles(rows, layout, blockNames, { fills = {}, meanings } = {}) {
+export function readVehicles(
+  rows,
+  layout,
+  blockNames,
+  { fills = {}, meanings } = {},
+) {
   const out = [];
   out.skipped = [];
   out.unknown = [];
@@ -210,13 +275,17 @@ export function readVehicles(rows, layout, blockNames, { fills = {}, meanings } 
   const fields = Object.entries(layout.fields ?? {});
   const statusCol = layout.fields?.[SVC_STATUS_FIELD];
   const meaningOf = itemMeanings(meanings);
-  const fill = (r, c) => (c === "" || c == null ? "" : fills[`${r},${c}`] ?? "");
+  const fill = (r, c) =>
+    c === "" || c == null ? "" : (fills[`${r},${c}`] ?? "");
   const seen = new Set();
   rows.slice(layout.headerRow).forEach((row, i) => {
     const r = layout.headerRow + i; // 0-based row index
     const mid = cellText(row, layout.mid).toUpperCase().replace(/\s+/g, " ");
     if (!looksLikeMid(mid)) return;
-    if (colourMeaning(fill(r, layout.mid)) === "black" || colourMeaning(fill(r, 0)) === "black") {
+    if (
+      colourMeaning(fill(r, layout.mid)) === "black" ||
+      colourMeaning(fill(r, 0)) === "black"
+    ) {
       out.skipped.push({ mid, line: r + 1 });
       return;
     }
@@ -230,7 +299,13 @@ export function readVehicles(rows, layout, blockNames, { fills = {}, meanings } 
       if (isBlock.has(field)) blocks[field] = cleanBlockValue(text);
       else {
         const level = itemLevel(text, meaningOf);
-        if (level === undefined) out.unknown.push({ field, value: text.toUpperCase(), mid, line: r + 1 });
+        if (level === undefined)
+          out.unknown.push({
+            field,
+            value: text.toUpperCase(),
+            mid,
+            line: r + 1,
+          });
         maintenance[field] = level === undefined ? "N" : level;
       }
     }
@@ -248,14 +323,19 @@ export function readVehicles(rows, layout, blockNames, { fills = {}, meanings } 
         remarks,
       });
       blocks[SVC_STATUS_FIELD] = status.value;
-      if (status.loan && isBlock.has("TLOAN") && !blocks.TLOAN) blocks.TLOAN = status.loan;
+      if (status.loan && isBlock.has("TLOAN") && !blocks.TLOAN)
+        blocks.TLOAN = status.loan;
       statusRemark = status.note ?? "";
       sheetSays = status.sheetSays;
       statusFrom = status.from;
     }
     out.push({
       mid,
-      type: cleanType(layout.type === "" ? layout.fixedType ?? "" : cellText(row, layout.type)),
+      type: cleanType(
+        layout.type === ""
+          ? (layout.fixedType ?? "")
+          : cellText(row, layout.type),
+      ),
       maintenance,
       blocks,
       remarks,
@@ -275,7 +355,9 @@ export function readFills(sheet, XLSX) {
   if (!sheet?.["!ref"]) return fills;
   for (const [address, cell] of Object.entries(sheet)) {
     if (address[0] === "!") continue;
-    const rgb = cell?.s?.fgColor?.rgb ?? (cell?.s?.patternType === "solid" ? cell?.s?.bgColor?.rgb : null);
+    const rgb =
+      cell?.s?.fgColor?.rgb ??
+      (cell?.s?.patternType === "solid" ? cell?.s?.bgColor?.rgb : null);
     if (!rgb) continue;
     const hex = String(rgb).slice(-6).toUpperCase();
     if (hex === "FFFFFF") continue;
@@ -291,7 +373,9 @@ export function readFills(sheet, XLSX) {
 export function oddValues(sheets, criteria, meanings) {
   const meaningOf = itemMeanings(meanings);
   const counts = new Map();
-  const items = new Set(criteria.filter((c) => c.category === "MAINTENANCE").map((c) => c.name));
+  const items = new Set(
+    criteria.filter((c) => c.category === "MAINTENANCE").map((c) => c.name),
+  );
   for (const s of sheets) {
     if (!s.layout) continue;
     for (const [field, col] of Object.entries(s.layout.fields ?? {})) {
@@ -307,7 +391,12 @@ export function oddValues(sheets, criteria, meanings) {
   return [...counts.entries()]
     .map(([value, count]) => {
       const level = itemLevel(value, meaningOf);
-      return { value, count, meaning: level ?? "N", known: level !== undefined };
+      return {
+        value,
+        count,
+        meaning: level ?? "N",
+        known: level !== undefined,
+      };
     })
     .sort((a, b) => Number(a.known) - Number(b.known) || b.count - a.count);
 }
@@ -356,13 +445,25 @@ export function checkSheet(name, rows, layout, criteria, fills = {}) {
 
   if (!layout) {
     add("error", "No MID column found.");
-    return { sheet: name, headerRow: null, rowCount: 0, errors, warnings, items };
+    return {
+      sheet: name,
+      headerRow: null,
+      rowCount: 0,
+      errors,
+      warnings,
+      items,
+    };
   }
   add("ok", `MID column found (column ${columnLetter(layout.mid)}).`);
   if (layout.type === "") {
-    if (layout.fixedType) add("ok", `Every vehicle on this sheet is a ${layout.fixedType}.`);
+    if (layout.fixedType)
+      add("ok", `Every vehicle on this sheet is a ${layout.fixedType}.`);
     else add("error", "No Vehicle Type column found.");
-  } else add("ok", `Vehicle Type column found (column ${columnLetter(layout.type)}).`);
+  } else
+    add(
+      "ok",
+      `Vehicle Type column found (column ${columnLetter(layout.type)}).`,
+    );
 
   // data rows: from under the header to the last row with a MID
   let last = layout.headerRow;
@@ -381,16 +482,19 @@ export function checkSheet(name, rows, layout, criteria, fills = {}) {
   for (let r = layout.headerRow; r < last; r += 1) {
     const row = rows[r];
     const mid = cellText(row, layout.mid).toUpperCase();
-    const type = layout.type === "" ? layout.fixedType : cellText(row, layout.type);
+    const type =
+      layout.type === "" ? layout.fixedType : cellText(row, layout.type);
     const excelRow = r + 1;
     if (!mid && type) blankMid.push(`Row ${excelRow} (Type: ${type})`);
-    else if (mid && layout.type !== "" && !type) blankType.push(`Row ${excelRow} (MID: ${mid})`);
+    else if (mid && layout.type !== "" && !type)
+      blankType.push(`Row ${excelRow} (MID: ${mid})`);
     if (mid && looksLikeMid(mid) && (isBlack(r, layout.mid) || isBlack(r, 0))) {
       crossedOut.push(`Row ${excelRow} (MID ${mid})`);
       continue;
     }
     if (mid && !looksLikeMid(mid)) notMid.push(`Row ${excelRow} ("${mid}")`);
-    else if (mid && type) counts.set(mid, [...(counts.get(mid) ?? []), excelRow]);
+    else if (mid && type)
+      counts.set(mid, [...(counts.get(mid) ?? []), excelRow]);
   }
   const rowCount = Math.max(0, last - layout.headerRow);
   items.push({
@@ -412,44 +516,77 @@ export function checkSheet(name, rows, layout, criteria, fills = {}) {
     add(
       "error",
       `${dups.length} duplicate MID(s) found - only the first row of each is imported:`,
-      dups.map(([mid, at]) => `MID ${mid} (rows ${at.join(", ")})`)
+      dups.map(([mid, at]) => `MID ${mid} (rows ${at.join(", ")})`),
     );
   }
   if (blankMid.length === 0) add("ok", "No rows missing MID.");
-  else add("warning", `${blankMid.length} row(s) have a Vehicle Type but no MID (not imported):`, blankMid);
+  else
+    add(
+      "warning",
+      `${blankMid.length} row(s) have a Vehicle Type but no MID (not imported):`,
+      blankMid,
+    );
   if (layout.type !== "") {
     if (blankType.length === 0) add("ok", "No rows missing Vehicle Type.");
-    else add("warning", `${blankType.length} row(s) have a MID but no Vehicle Type:`, blankType);
+    else
+      add(
+        "warning",
+        `${blankType.length} row(s) have a MID but no Vehicle Type:`,
+        blankType,
+      );
   }
   if (notMid.length) {
-    add("warning", `${notMid.length} row(s) have something in the MID column that isn't a vehicle number (not imported):`, notMid);
+    add(
+      "warning",
+      `${notMid.length} row(s) have something in the MID column that isn't a vehicle number (not imported):`,
+      notMid,
+    );
   }
 
-  const header = layout.titles ?? (rows[layout.headerRow - 1] ?? []).map((h) => String(h ?? "").trim());
+  const header =
+    layout.titles ??
+    (rows[layout.headerRow - 1] ?? []).map((h) => String(h ?? "").trim());
   const unknown = unclassifiedColumns(header, criteria, layout);
-  if (unknown.length === 0) add("ok", "All columns are recognized / classified.");
+  if (unknown.length === 0)
+    add("ok", "All columns are recognized / classified.");
   else {
     add(
       "warning",
       `${unknown.length} unrecognized column(s) (not yet classified - see Scan criteria):`,
-      unknown.map((u) => `${u.title} (column ${columnLetter(u.index)})`)
+      unknown.map((u) => `${u.title} (column ${columnLetter(u.index)})`),
     );
   }
 
   // which columns were read as criteria, and under what title
   const renamed = Object.entries(layout.fields)
-    .filter(([field, col]) => normalizeTitle(header[col]) !== normalizeTitle(field))
+    .filter(
+      ([field, col]) => normalizeTitle(header[col]) !== normalizeTitle(field),
+    )
     .map(([field, col]) => `"${header[col].replace(/\s+/g, " ")}" -> ${field}`);
-  if (renamed.length) items.push({ level: "info", text: "Column titles standardised:", details: renamed });
+  if (renamed.length)
+    items.push({
+      level: "info",
+      text: "Column titles standardised:",
+      details: renamed,
+    });
 
-  return { sheet: name, headerRow: layout.headerRow, rowCount, errors, warnings, items };
+  return {
+    sheet: name,
+    headerRow: layout.headerRow,
+    rowCount,
+    errors,
+    warnings,
+    items,
+  };
 }
 
 // ---------------------------------------------------------------- Scan Criteria
 
 const YES_NO = new Set(["Y", "N", "YES", "NO"]);
 const looksLikeDateOrNumber = (v) =>
-  /^\d+([./-]\d+){0,2}$/.test(v) || /^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/.test(v) || !Number.isNaN(Date.parse(v));
+  /^\d+([./-]\d+){0,2}$/.test(v) ||
+  /^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/.test(v) ||
+  !Number.isNaN(Date.parse(v));
 
 // What a column probably is, from the values in it
 function suggestCategory(values) {
@@ -469,8 +606,14 @@ export function scanCriteria(sheets, criteria) {
   const found = [];
   for (const s of sheets) {
     if (!s.layout) continue;
-    const header = s.layout.titles ?? (s.rows[s.layout.headerRow - 1] ?? []).map((h) => String(h ?? "").trim());
-    for (const { title, index } of unclassifiedColumns(header, criteria, s.layout)) {
+    const header =
+      s.layout.titles ??
+      (s.rows[s.layout.headerRow - 1] ?? []).map((h) => String(h ?? "").trim());
+    for (const { title, index } of unclassifiedColumns(
+      header,
+      criteria,
+      s.layout,
+    )) {
       let entry = found.find((f) => titlesMatch(f.title, title));
       if (!entry) {
         entry = { title, sheets: [], values: [] };
@@ -495,24 +638,38 @@ export function scanCriteria(sheets, criteria) {
 // ---------------------------------------------------------------- settings sheets
 
 const rowsAfterHeader = (rows, test) => {
-  const h = rows.findIndex((r) => (r ?? []).some((c) => test(String(c ?? "").trim())));
-  return h < 0 ? { header: [], data: [] } : { header: rows[h].map((c) => String(c ?? "").trim()), data: rows.slice(h + 1) };
+  const h = rows.findIndex((r) =>
+    (r ?? []).some((c) => test(String(c ?? "").trim())),
+  );
+  return h < 0
+    ? { header: [], data: [] }
+    : {
+        header: rows[h].map((c) => String(c ?? "").trim()),
+        data: rows.slice(h + 1),
+      };
 };
 
 // CriteriaConfig sheet -> [{ name, category }]
 export function readCriteriaConfig(rows) {
-  const { header, data } = rowsAfterHeader(rows, (c) => titlesMatch(c, "Criteria Name"));
+  const { header, data } = rowsAfterHeader(rows, (c) =>
+    titlesMatch(c, "Criteria Name"),
+  );
   const n = header.findIndex((c) => titlesMatch(c, "Criteria Name"));
   const k = header.findIndex((c) => titlesMatch(c, "Category"));
   if (n < 0 || k < 0) return [];
   return data
-    .map((r) => ({ name: cellText(r, n), category: cellText(r, k).toUpperCase() }))
+    .map((r) => ({
+      name: cellText(r, n),
+      category: cellText(r, k).toUpperCase(),
+    }))
     .filter((c) => c.name && ["MAINTENANCE", "BLOCKED"].includes(c.category));
 }
 
 // DisregardConfig sheet -> { "VAMTAC CREW": ["AIRCON", ...] }
 export function readDisregardConfig(rows) {
-  const { header, data } = rowsAfterHeader(rows, (c) => titlesMatch(c, "Vehicle Type"));
+  const { header, data } = rowsAfterHeader(rows, (c) =>
+    titlesMatch(c, "Vehicle Type"),
+  );
   const t = header.findIndex((c) => titlesMatch(c, "Vehicle Type"));
   const k = header.findIndex((c) => titlesMatch(c, "Criteria"));
   if (t < 0 || k < 0) return {};
@@ -536,9 +693,13 @@ export function readDisregardConfig(rows) {
 export function matchAccount(sheetName, users) {
   const n = normalizeName(sheetName);
   if (!n) return null;
-  const linked = users.find((u) => (u.sheets ?? []).some((s) => normalizeName(s) === n));
+  const linked = users.find((u) =>
+    (u.sheets ?? []).some((s) => normalizeName(s) === n),
+  );
   if (linked) return linked;
-  const exact = users.find((u) => normalizeName(u.name) === n || normalizeName(u.username) === n);
+  const exact = users.find(
+    (u) => normalizeName(u.name) === n || normalizeName(u.username) === n,
+  );
   if (exact) return exact;
   const partial = users.filter((u) => nameInSheet(u.name, sheetName));
   return partial.length === 1 ? partial[0] : null;
@@ -582,7 +743,10 @@ export function mergeSheets(plans, fallbackType = "") {
         continue;
       }
       duplicates += 1;
-      const [winner, other] = entry.priority > existing.priority ? [entry, existing] : [existing, entry];
+      const [winner, other] =
+        entry.priority > existing.priority
+          ? [entry, existing]
+          : [existing, entry];
       byMid.set(v.mid, {
         ...winner,
         type: winner.type || other.type,
@@ -593,7 +757,10 @@ export function mergeSheets(plans, fallbackType = "") {
     }
   }
   const fallback = cleanType(fallbackType);
-  const rows = [...byMid.values()].map(({ priority, ...r }) => ({ ...r, type: r.type || fallback }));
+  const rows = [...byMid.values()].map(({ priority, ...r }) => ({
+    ...r,
+    type: r.type || fallback,
+  }));
   return {
     rows,
     duplicates,

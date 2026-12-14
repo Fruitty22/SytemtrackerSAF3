@@ -1,5 +1,12 @@
 import { useMemo, useState } from "react";
-import { Alert, Box, MenuItem, TextField, Typography, useTheme } from "@mui/material";
+import {
+  Alert,
+  Box,
+  MenuItem,
+  TextField,
+  Typography,
+  useTheme,
+} from "@mui/material";
 import Header from "../../components/Header";
 import StatBox from "../../components/StatBox";
 import { ReasonTable, TaskingGroups } from "../../components/TaskingViews";
@@ -12,7 +19,13 @@ import { DEPLOY_LABELS, UNASSIGNED } from "../../../shared/config.js";
 const ALL = "ALL";
 
 const Panel = ({ title, hint, children }) => (
-  <Box sx={{ backgroundColor: "background.paper", borderRadius: "4px", p: { xs: 1.5, sm: 2 } }}>
+  <Box
+    sx={{
+      backgroundColor: "background.paper",
+      borderRadius: "4px",
+      p: { xs: 1.5, sm: 2 },
+    }}
+  >
     <Typography variant="h5" sx={{ fontWeight: 700 }}>
       {title}
     </Typography>
@@ -38,23 +51,38 @@ const Tasking = () => {
 
   // the server already only sends a commander their own vehicles
   const scoped = useMemo(
-    () => (isAdmin && who !== ALL ? vehicles.filter((v) => managedBy(v, who)) : vehicles),
-    [vehicles, isAdmin, who]
+    () =>
+      isAdmin && who !== ALL
+        ? vehicles.filter((v) => managedBy(v, who))
+        : vehicles,
+    [vehicles, isAdmin, who],
   );
-  const types = useMemo(() => [...new Set(scoped.map((v) => v.type))].sort((a, b) => a.localeCompare(b)), [scoped]);
-    const shown = useMemo(() => {
+  const types = useMemo(
+    () =>
+      [...new Set(scoped.map((v) => v.type))].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+    [scoped],
+  );
+  const shown = useMemo(() => {
     const q = mid.trim().toUpperCase();
-    return scoped.filter((v) => (type === ALL || v.type === type) && (!q || v.mid.includes(q)));
+    return scoped.filter(
+      (v) => (type === ALL || v.type === type) && (!q || v.mid.includes(q)),
+    );
   }, [scoped, type, mid]);
-  
+
   const onTasking = shown.filter((v) => deployOf(v).tasking).length;
-  const count = (status) => shown.filter((v) => deployOf(v).status === status).length;
+  const count = (status) =>
+    shown.filter((v) => deployOf(v).status === status).length;
   const showOwner = isAdmin && (who === ALL || who === UNASSIGNED);
   const effectiveStep = mid.trim() ? Infinity : step;
 
   return (
     <Box sx={{ m: { xs: "12px", sm: "20px" } }}>
-      <Header title="TASKING" subtitle="Which vehicles are out on tasking, and why the others are not available" />
+      <Header
+        title="TASKING"
+        subtitle="Which vehicles are out on tasking, and why the others are not available"
+      />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -65,13 +93,22 @@ const Tasking = () => {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: `repeat(${isAdmin ? 3 : 2}, minmax(0, 260px))` },
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: `repeat(${isAdmin ? 3 : 2}, minmax(0, 260px))`,
+          },
           gap: "12px",
           mb: "16px",
         }}
       >
         {isAdmin && (
-          <TextField select size="small" label="Fleet commander" value={who} onChange={(e) => setWho(e.target.value)}>
+          <TextField
+            select
+            size="small"
+            label="Fleet commander"
+            value={who}
+            onChange={(e) => setWho(e.target.value)}
+          >
             <MenuItem value={ALL}>Everyone</MenuItem>
             {users.map((u) => (
               <MenuItem key={u.id} value={u.id}>
@@ -82,7 +119,13 @@ const Tasking = () => {
             <MenuItem value={UNASSIGNED}>Unassigned</MenuItem>
           </TextField>
         )}
-        <TextField select size="small" label="Vehicle type" value={types.includes(type) ? type : ALL} onChange={(e) => setType(e.target.value)}>
+        <TextField
+          select
+          size="small"
+          label="Vehicle type"
+          value={types.includes(type) ? type : ALL}
+          onChange={(e) => setType(e.target.value)}
+        >
           <MenuItem value={ALL}>All types</MenuItem>
           {types.map((t) => (
             <MenuItem key={t} value={t}>
@@ -90,7 +133,13 @@ const Tasking = () => {
             </MenuItem>
           ))}
         </TextField>
-        <TextField size="small" label="MID number" placeholder="e.g. 21714" value={mid} onChange={(e) => setMid(e.target.value)} />
+        <TextField
+          size="small"
+          label="MID number"
+          placeholder="e.g. 21714"
+          value={mid}
+          onChange={(e) => setMid(e.target.value)}
+        />
       </Box>
 
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: "16px", mb: "20px" }}>
@@ -101,8 +150,16 @@ const Tasking = () => {
           hint="tasking, self drive, TLOAN, overseas"
           tone="deployed"
         />
-        <StatBox label={DEPLOY_LABELS.no} value={count("unavailable")} tone="unavailable" />
-        <StatBox label={DEPLOY_LABELS.yes} value={count("available")} tone="available" />
+        <StatBox
+          label={DEPLOY_LABELS.no}
+          value={count("unavailable")}
+          tone="unavailable"
+        />
+        <StatBox
+          label={DEPLOY_LABELS.yes}
+          value={count("available")}
+          tone="available"
+        />
       </Box>
 
       <Box sx={{ mb: "16px" }}>
@@ -113,14 +170,25 @@ const Tasking = () => {
         <Alert severity="info">No vehicles here.</Alert>
       ) : (
         <Box sx={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <Panel title={`On tasking (${onTasking})`} hint="Grouped by the TASKING value.">
-            <TaskingGroups vehicles={shown} showOwner={showOwner} step={effectiveStep} />
+          <Panel
+            title={`On tasking (${onTasking})`}
+            hint="Grouped by the TASKING value."
+          >
+            <TaskingGroups
+              vehicles={shown}
+              showOwner={showOwner}
+              step={effectiveStep}
+            />
           </Panel>
           <Panel
             title="Not available because"
             hint="Every reason, with how many vehicles. A vehicle with two reasons is counted under both."
           >
-            <ReasonTable vehicles={shown} showOwner={showOwner} step={effectiveStep} />
+            <ReasonTable
+              vehicles={shown}
+              showOwner={showOwner}
+              step={effectiveStep}
+            />
           </Panel>
         </Box>
       )}

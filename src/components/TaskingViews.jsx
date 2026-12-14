@@ -44,7 +44,10 @@ const midListSx = {
     color: "inherit",
     background: "none",
     cursor: "pointer",
-    "&:hover": { borderColor: "secondary.main", backgroundColor: "action.hover" },
+    "&:hover": {
+      borderColor: "secondary.main",
+      backgroundColor: "action.hover",
+    },
   },
 };
 
@@ -55,7 +58,7 @@ const MidChipList = ({ vehicles, showOwner, step, onSelect }) => {
   const state = useShowMore(vehicles.length, step);
   return (
     <Box sx={midListSx}>
-      {vehicles.slice(0, state.limit).map((v) => (
+      {vehicles.slice(0, state.limit).map((v) =>
         onSelect ? (
           <button
             key={v.id}
@@ -67,17 +70,23 @@ const MidChipList = ({ vehicles, showOwner, step, onSelect }) => {
             {v.mid}
           </button>
         ) : (
-          <span key={v.id} className="mid" title={showOwner ? `${v.type} · ${v.ownerName}` : v.type}>
+          <span
+            key={v.id}
+            className="mid"
+            title={showOwner ? `${v.type} · ${v.ownerName}` : v.type}
+          >
             {v.mid}
           </span>
-        )
-      ))}
+        ),
+      )}
       <ShowMoreButtons state={state} />
     </Box>
   );
 };
 // key={step}: picking a new "MIDs shown" value starts every list again from that many
-export const MidChips = ({ step = 5, ...props }) => <MidChipList key={step} step={step} {...props} />;
+export const MidChips = ({ step = 5, ...props }) => (
+  <MidChipList key={step} step={step} {...props} />
+);
 
 // Vehicles grouped by what they're tasked on: "XCA (5)", "ICT (3)" ...
 export const TaskingGroups = ({ vehicles, showOwner, step = 5 }) => {
@@ -93,7 +102,10 @@ export const TaskingGroups = ({ vehicles, showOwner, step = 5 }) => {
     }
     return [...map.entries()]
       .map(([tasking, list]) => ({ tasking, list: list.slice().sort(byMid) }))
-      .sort((a, b) => b.list.length - a.list.length || a.tasking.localeCompare(b.tasking));
+      .sort(
+        (a, b) =>
+          b.list.length - a.list.length || a.tasking.localeCompare(b.tasking),
+      );
   }, [vehicles, deployOf]);
 
   if (groups.length === 0) {
@@ -107,7 +119,10 @@ export const TaskingGroups = ({ vehicles, showOwner, step = 5 }) => {
     <Box
       sx={{
         display: "grid",
-        gridTemplateColumns: { xs: "1fr", sm: "repeat(auto-fill, minmax(260px, 1fr))" },
+        gridTemplateColumns: {
+          xs: "1fr",
+          sm: "repeat(auto-fill, minmax(260px, 1fr))",
+        },
         gap: "12px",
       }}
     >
@@ -125,11 +140,28 @@ export const TaskingGroups = ({ vehicles, showOwner, step = 5 }) => {
               borderLeft: `4px solid ${theme.palette.info.main}`,
             }}
           >
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 1 }}>
-              <Typography sx={{ fontWeight: 700, fontSize: 16 }}>{tasking}</Typography>
-              <Typography sx={{ fontWeight: 700, color: theme.palette.info.main }}>{list.length}</Typography>
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                gap: 1,
+              }}
+            >
+              <Typography sx={{ fontWeight: 700, fontSize: 16 }}>
+                {tasking}
+              </Typography>
+              <Typography
+                sx={{ fontWeight: 700, color: theme.palette.info.main }}
+              >
+                {list.length}
+              </Typography>
             </Box>
-            <Typography variant="caption" component="div" sx={{ color: colors.grey[300], mb: 1 }}>
+            <Typography
+              variant="caption"
+              component="div"
+              sx={{ color: colors.grey[300], mb: 1 }}
+            >
               {[...byType.entries()].map(([t, n]) => `${t} ×${n}`).join(", ")}
             </Typography>
             <MidChips vehicles={list} showOwner={showOwner} step={step} />
@@ -167,7 +199,9 @@ export const ReasonTable = ({ vehicles, showOwner, step = 5 }) => {
     }
     return [...map.values()]
       .map((e) => ({ ...e, list: e.list.slice().sort(byMid) }))
-      .sort((a, b) => b.list.length - a.list.length || a.key.localeCompare(b.key));
+      .sort(
+        (a, b) => b.list.length - a.list.length || a.key.localeCompare(b.key),
+      );
   }, [vehicles, deployOf]);
 
   const phone = useMediaQuery(theme.breakpoints.down("sm"), { noSsr: true });
@@ -184,7 +218,15 @@ export const ReasonTable = ({ vehicles, showOwner, step = 5 }) => {
   const color = { Deployed: "info", Blocked: "error", Maintenance: "warning" };
   const visible = rows.slice(0, state.limit);
   const more = (state.hidden > 0 || state.expanded) && (
-    <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center", pt: 1.5 }}>
+    <Box
+      sx={{
+        display: "flex",
+        gap: 1,
+        flexWrap: "wrap",
+        alignItems: "center",
+        pt: 1.5,
+      }}
+    >
       <Typography variant="caption" sx={{ opacity: 0.7 }}>
         Showing {state.limit} of {rows.length} reasons
       </Typography>
@@ -208,11 +250,31 @@ export const ReasonTable = ({ vehicles, showOwner, step = 5 }) => {
                 borderLeft: `4px solid ${theme.palette[color[r.kind]].main}`,
               }}
             >
-              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 1, mb: 0.75 }}>
-                <Typography sx={{ fontWeight: 700, minWidth: 0, overflowWrap: "anywhere" }}>{r.key}</Typography>
+              <Box
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                  gap: 1,
+                  mb: 0.75,
+                }}
+              >
+                <Typography
+                  sx={{
+                    fontWeight: 700,
+                    minWidth: 0,
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {r.key}
+                </Typography>
                 <Typography sx={{ fontWeight: 700, flexShrink: 0 }}>
                   {r.list.length}
-                  <Typography component="span" variant="caption" sx={{ ml: 0.75, color: `${color[r.kind]}.main` }}>
+                  <Typography
+                    component="span"
+                    variant="caption"
+                    sx={{ ml: 0.75, color: `${color[r.kind]}.main` }}
+                  >
                     {r.kind}
                   </Typography>
                 </Typography>
@@ -240,9 +302,16 @@ export const ReasonTable = ({ vehicles, showOwner, step = 5 }) => {
         <TableBody>
           {visible.map((r) => (
             <TableRow key={r.key}>
-              <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>{r.key}</TableCell>
+              <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                {r.key}
+              </TableCell>
               <TableCell>
-                <Chip size="small" label={r.kind} color={color[r.kind]} variant="outlined" />
+                <Chip
+                  size="small"
+                  label={r.kind}
+                  color={color[r.kind]}
+                  variant="outlined"
+                />
               </TableCell>
               <TableCell align="right" sx={{ fontWeight: 700 }}>
                 {r.list.length}

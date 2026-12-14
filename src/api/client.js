@@ -61,8 +61,15 @@ async function send(path, method, headers, body) {
       signal: ctrl.signal,
     });
   } catch (err) {
-    if (err?.name === "AbortError") throw new ApiError("The server took too long to answer. Please try again.", 0);
-    throw new ApiError("Can't reach the server. Check your connection and try again.", 0);
+    if (err?.name === "AbortError")
+      throw new ApiError(
+        "The server took too long to answer. Please try again.",
+        0,
+      );
+    throw new ApiError(
+      "Can't reach the server. Check your connection and try again.",
+      0,
+    );
   } finally {
     clearTimeout(timer);
   }
@@ -80,7 +87,8 @@ export async function api(path, { method = "GET", body } = {}) {
   try {
     res = await send(path, method, headers, body);
     // a read that failed on the server's side (e.g. a slow start) is tried once more
-    if (method === "GET" && res.status >= 500) res = await send(path, method, headers, body);
+    if (method === "GET" && res.status >= 500)
+      res = await send(path, method, headers, body);
   } catch (err) {
     if (method !== "GET") throw err;
     res = await send(path, method, headers, body); // reads are safe to try again
@@ -89,8 +97,12 @@ export async function api(path, { method = "GET", body } = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     // session expired or account removed: send the user back to the login page
-    if (res.status === 401 && token) window.dispatchEvent(new Event("fleet:logged-out"));
-    throw new ApiError(data.error || `Request failed (${res.status}).`, res.status);
+    if (res.status === 401 && token)
+      window.dispatchEvent(new Event("fleet:logged-out"));
+    throw new ApiError(
+      data.error || `Request failed (${res.status}).`,
+      res.status,
+    );
   }
   return data;
 }

@@ -59,7 +59,11 @@ const RenameDialog = ({ sheet, accounts, onClose, onDone }) => {
     try {
       const res = await api("/sheets/rename", {
         method: "POST",
-        body: { from: sheet.name, to: trimmed, ...(target ? { handoverTo: target.id } : {}) },
+        body: {
+          from: sheet.name,
+          to: trimmed,
+          ...(target ? { handoverTo: target.id } : {}),
+        },
       });
       onDone(res);
     } catch (err) {
@@ -74,7 +78,9 @@ const RenameDialog = ({ sheet, accounts, onClose, onDone }) => {
       <DialogContent>
         <Typography sx={{ mb: 2, opacity: 0.85 }}>
           <b>{sheet.name}</b> · {sheet.vehicles} vehicle(s) ·{" "}
-          {sheet.managers.length ? `managed by ${sheet.managers.map((m) => m.name).join(" & ")}` : "nobody linked yet"}
+          {sheet.managers.length
+            ? `managed by ${sheet.managers.map((m) => m.name).join(" & ")}`
+            : "nobody linked yet"}
         </Typography>
 
         <TextField
@@ -87,7 +93,10 @@ const RenameDialog = ({ sheet, accounts, onClose, onDone }) => {
             target
               ? `${target.name} takes this worksheet and its vehicles${
                   sheet.managers.filter((m) => m.id !== target.id).length
-                    ? `; ${sheet.managers.filter((m) => m.id !== target.id).map((m) => m.name).join(" & ")} will no longer manage it`
+                    ? `; ${sheet.managers
+                        .filter((m) => m.id !== target.id)
+                        .map((m) => m.name)
+                        .join(" & ")} will no longer manage it`
                     : ""
                 }.`
               : "Keep the same account(s) and only change the name."
@@ -98,7 +107,9 @@ const RenameDialog = ({ sheet, accounts, onClose, onDone }) => {
             <em>Keep current account(s)</em>
           </MenuItem>
           {accounts
-            .filter((a) => !managerIds.includes(a.id) || sheet.managers.length > 1)
+            .filter(
+              (a) => !managerIds.includes(a.id) || sheet.managers.length > 1,
+            )
             .map((a) => (
               <MenuItem key={a.id} value={a.id}>
                 {a.name}
@@ -133,7 +144,12 @@ const RenameDialog = ({ sheet, accounts, onClose, onDone }) => {
         <Button onClick={onClose} disabled={busy}>
           Cancel
         </Button>
-        <Button variant="contained" color="secondary" onClick={save} disabled={busy || !!problem || unchanged}>
+        <Button
+          variant="contained"
+          color="secondary"
+          onClick={save}
+          disabled={busy || !!problem || unchanged}
+        >
           {target ? "Rename and hand over" : "Rename"}
         </Button>
       </DialogActions>
@@ -162,7 +178,10 @@ const WorksheetsPanel = ({ accounts, reloadKey, onChanged }) => {
     load();
   }, [load, reloadKey]);
 
-  const sorted = useMemo(() => [...accounts].sort((a, b) => a.name.localeCompare(b.name)), [accounts]);
+  const sorted = useMemo(
+    () => [...accounts].sort((a, b) => a.name.localeCompare(b.name)),
+    [accounts],
+  );
 
   return (
     <Box sx={{ mt: "30px" }}>
@@ -170,8 +189,8 @@ const WorksheetsPanel = ({ accounts, reloadKey, onChanged }) => {
         Worksheets {sheets ? `(${sheets.length})` : ""}
       </Typography>
       <Typography sx={{ color: colors.grey[300], mb: 1.5 }}>
-        When a Fleet Commander changes, rename their worksheet and hand it to the next commander - the
-        vehicles go with it.
+        When a Fleet Commander changes, rename their worksheet and hand it to
+        the next commander - the vehicles go with it.
       </Typography>
       {done && (
         <Alert severity="success" sx={{ mb: 2 }} onClose={() => setDone("")}>
@@ -186,7 +205,8 @@ const WorksheetsPanel = ({ accounts, reloadKey, onChanged }) => {
       <Box sx={{ ...PANEL, overflowX: "auto" }}>
         {sheets && sheets.length === 0 ? (
           <Typography sx={{ p: 2, color: colors.grey[300] }}>
-            No worksheets yet - they appear after an Excel import, or when an account is linked to one.
+            No worksheets yet - they appear after an Excel import, or when an
+            account is linked to one.
           </Typography>
         ) : (
           <Table size="small">
@@ -204,7 +224,12 @@ const WorksheetsPanel = ({ accounts, reloadKey, onChanged }) => {
                   <TableCell sx={{ fontWeight: 600 }}>
                     {s.name}
                     {s.renamedFrom > 0 && (
-                      <Chip size="small" label="renamed" variant="outlined" sx={{ ml: 1, height: 20, fontSize: 11 }} />
+                      <Chip
+                        size="small"
+                        label="renamed"
+                        variant="outlined"
+                        sx={{ ml: 1, height: 20, fontSize: 11 }}
+                      />
                     )}
                   </TableCell>
                   <TableCell align="right">{s.vehicles}</TableCell>
@@ -212,7 +237,10 @@ const WorksheetsPanel = ({ accounts, reloadKey, onChanged }) => {
                     {s.managers.length ? (
                       s.managers.map((m) => m.name).join(" & ")
                     ) : (
-                      <Typography component="span" sx={{ color: colors.grey[300], fontStyle: "italic" }}>
+                      <Typography
+                        component="span"
+                        sx={{ color: colors.grey[300], fontStyle: "italic" }}
+                      >
                         nobody
                       </Typography>
                     )}
@@ -222,7 +250,9 @@ const WorksheetsPanel = ({ accounts, reloadKey, onChanged }) => {
                       size="small"
                       variant="outlined"
                       color="secondary"
-                      startIcon={<DriveFileRenameOutlineOutlinedIcon fontSize="small" />}
+                      startIcon={
+                        <DriveFileRenameOutlineOutlinedIcon fontSize="small" />
+                      }
                       onClick={() => setRenaming(s)}
                     >
                       Rename / hand over
@@ -247,7 +277,7 @@ const WorksheetsPanel = ({ accounts, reloadKey, onChanged }) => {
               `"${from}" is now "${res.name}" (${res.vehicles} vehicle(s)).` +
                 (res.handedTo
                   ? ` Handed over to ${res.handedTo}${res.handedFrom.length ? ` from ${res.handedFrom.join(" & ")}` : ""}; ${res.moved} vehicle(s) moved.`
-                  : "")
+                  : ""),
             );
             await Promise.all([load(), onChanged()]);
           }}

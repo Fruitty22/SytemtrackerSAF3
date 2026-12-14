@@ -34,7 +34,11 @@ import ClearVehiclesDialog from "../../components/ClearVehiclesDialog";
 import DeleteSweepOutlinedIcon from "@mui/icons-material/DeleteSweepOutlined";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ClaimSheetDialog from "../../components/ClaimSheetDialog";
-import VehicleFilters, { EMPTY_FILTERS, filterVehicles, useSavedFilters } from "../../components/VehicleFilters";
+import VehicleFilters, {
+  EMPTY_FILTERS,
+  filterVehicles,
+  useSavedFilters,
+} from "../../components/VehicleFilters";
 import useVehicleDialogs from "../../components/useVehicleDialogs";
 import FleetCalendar from "../../components/calendar/FleetCalendar";
 import VehicleDetailDialog from "../../components/VehicleDetailDialog";
@@ -50,7 +54,11 @@ import {
   MAINTENANCE_FIELDS,
   UNASSIGNED,
 } from "../../../shared/config.js";
-import { hasBlockRecord, reasonText, statusLabel } from "../../../shared/deployability.js";
+import {
+  hasBlockRecord,
+  reasonText,
+  statusLabel,
+} from "../../../shared/deployability.js";
 
 // DataGrid's selection model: { type: "include" | "exclude", ids: Set } in
 // MUI X v8+, or a plain array of ids in older versions. Handle both.
@@ -58,7 +66,9 @@ const EMPTY_SELECTION = { type: "include", ids: new Set() };
 const selectedIdsOf = (model, allIds) => {
   if (Array.isArray(model)) return model;
   const ids = model?.ids ?? new Set();
-  return model?.type === "exclude" ? allIds.filter((id) => !ids.has(id)) : [...ids];
+  return model?.type === "exclude"
+    ? allIds.filter((id) => !ids.has(id))
+    : [...ids];
 };
 
 // One table row per vehicle, built once per data change (not on every keystroke)
@@ -68,7 +78,9 @@ const toRow = (v, deployOf) => ({
   type: v.type,
   deploy: statusLabel(deployOf(v).status),
   blocked: hasBlockRecord(v) ? "BLOCKED" : "",
-  because: deployOf(v).reasons.map((r) => r.field).join(", "),
+  because: deployOf(v)
+    .reasons.map((r) => r.field)
+    .join(", "),
   ownerName: v.ownerName,
   remarks: v.remarks,
   updatedAt: v.updatedAt,
@@ -89,8 +101,16 @@ const Vehicles = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   const { user, isAdmin } = useAuth();
-  const { vehicles, users, loading, error, refresh, assignVehicles, deleteVehicles, deployOf } =
-    useVehicles();
+  const {
+    vehicles,
+    users,
+    loading,
+    error,
+    refresh,
+    assignVehicles,
+    deleteVehicles,
+    deployOf,
+  } = useVehicles();
   const [ownerFilter, setOwnerFilter] = useState("ALL");
   const [importing, setImporting] = useState(false);
   const [clearing, setClearing] = useState(false); // "Remove all vehicles" (start afresh)
@@ -109,11 +129,16 @@ const Vehicles = () => {
   const pick = (status) => {
     const current = filters.availability;
     const active =
-      status !== "ALL" && (current === status || (current === "NOT" && status !== "available"));
+      status !== "ALL" &&
+      (current === status || (current === "NOT" && status !== "available"));
     return {
       active,
       onClick: () => {
-        setFilters((f) => ({ ...f, availability: status === "ALL" || f.availability === status ? "ALL" : status }));
+        setFilters((f) => ({
+          ...f,
+          availability:
+            status === "ALL" || f.availability === status ? "ALL" : status,
+        }));
         clearSelection(); // like changing the filter: ticked rows may no longer be shown
       },
     };
@@ -133,20 +158,27 @@ const Vehicles = () => {
   // shown = scope after the filter bar (the table, selection and export)
   const scope = useMemo(
     () =>
-      (ownerFilter === "ALL" ? vehicles : vehicles.filter((v) => managedBy(v, ownerFilter)))
+      (ownerFilter === "ALL"
+        ? vehicles
+        : vehicles.filter((v) => managedBy(v, ownerFilter))
+      )
         .slice()
         .sort(byMid),
-    [vehicles, ownerFilter]
+    [vehicles, ownerFilter],
   );
   const deferredFilters = useDeferredValue(filters);
   const shown = useMemo(
     () => filterVehicles(scope, deferredFilters, deployOf),
-    [scope, deferredFilters, deployOf]
+    [scope, deferredFilters, deployOf],
   );
 
   const selectedIds = useMemo(
-    () => selectedIdsOf(selection, shown.map((v) => v.id)),
-    [selection, shown]
+    () =>
+      selectedIdsOf(
+        selection,
+        shown.map((v) => v.id),
+      ),
+    [selection, shown],
   );
   const clearSelection = () => setSelection(EMPTY_SELECTION);
 
@@ -154,8 +186,14 @@ const Vehicles = () => {
     setBulkMessage(null);
     try {
       const { moved } = await assignVehicles(selectedIds, assignTo);
-      const name = assignTo === UNASSIGNED ? "Unassigned" : users.find((u) => u.id === assignTo)?.name;
-      setBulkMessage({ severity: "success", text: `${moved} vehicle(s) moved to ${name}.` });
+      const name =
+        assignTo === UNASSIGNED
+          ? "Unassigned"
+          : users.find((u) => u.id === assignTo)?.name;
+      setBulkMessage({
+        severity: "success",
+        text: `${moved} vehicle(s) moved to ${name}.`,
+      });
       clearSelection();
       setAssignTo("");
     } catch (err) {
@@ -168,16 +206,25 @@ const Vehicles = () => {
       total: scope.length,
       available: scope.filter((v) => deployOf(v).status === "available").length,
       deployed: scope.filter((v) => deployOf(v).status === "deployed").length,
-      unavailable: scope.filter((v) => deployOf(v).status === "unavailable").length,
+      unavailable: scope.filter((v) => deployOf(v).status === "unavailable")
+        .length,
       blocked: scope.filter((v) => hasBlockRecord(v)).length,
       // vehicles with a counted maintenance item at N (what needs fixing)
-      issues: scope.filter((v) => deployOf(v).reasons.some((r) => r.kind === "maintenance")).length,
+      issues: scope.filter((v) =>
+        deployOf(v).reasons.some((r) => r.kind === "maintenance"),
+      ).length,
     }),
-    [scope, deployOf]
+    [scope, deployOf],
   );
 
-  const rowById = useMemo(() => new Map(scope.map((v) => [v.id, toRow(v, deployOf)])), [scope, deployOf]);
-  const rows = useMemo(() => shown.map((v) => rowById.get(v.id)), [shown, rowById]);
+  const rowById = useMemo(
+    () => new Map(scope.map((v) => [v.id, toRow(v, deployOf)])),
+    [scope, deployOf],
+  );
+  const rows = useMemo(
+    () => shown.map((v) => rowById.get(v.id)),
+    [shown, rowById],
+  );
 
   const columns = useMemo(
     () => [
@@ -203,7 +250,14 @@ const Vehicles = () => {
         renderCell: ({ row }) => <ReasonChips vehicle={row.vehicle} />,
       },
       ...(isAdmin
-        ? [{ field: "ownerName", headerName: "Managed by", flex: 1, minWidth: 150 }]
+        ? [
+            {
+              field: "ownerName",
+              headerName: "Managed by",
+              flex: 1,
+              minWidth: 150,
+            },
+          ]
         : []),
       { field: "remarks", headerName: "Remarks", flex: 1, minWidth: 150 },
       {
@@ -237,7 +291,7 @@ const Vehicles = () => {
     ],
     // openEdit/openDelete only call setState, so they never go stale
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdmin]
+    [isAdmin],
   );
 
   // Everything, including each maintenance field, as one Excel sheet
@@ -254,8 +308,10 @@ const Vehicles = () => {
         row["MANAGED BY"] = v.ownerName;
         row.SHEET = v.sourceSheet ?? "";
       }
-      for (const field of BLOCK_FIELDS) row[field.name] = v.blocks?.[field.name]?.value ?? "";
-      for (const field of MAINTENANCE_FIELDS) row[field] = v.maintenance?.[field]?.level ?? "";
+      for (const field of BLOCK_FIELDS)
+        row[field.name] = v.blocks?.[field.name]?.value ?? "";
+      for (const field of MAINTENANCE_FIELDS)
+        row[field] = v.maintenance?.[field]?.level ?? "";
       row["STATUS REMARK"] = v.statusRemark ?? "";
       row.REMARKS = v.remarks ?? "";
       row["LAST UPDATED"] = formatDateTime(v.updatedAt);
@@ -263,29 +319,72 @@ const Vehicles = () => {
       return row;
     });
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), "Vehicles");
-    XLSX.writeFile(wb, `fleet-vehicles-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.json_to_sheet(data),
+      "Vehicles",
+    );
+    XLSX.writeFile(
+      wb,
+      `fleet-vehicles-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    );
   };
 
   return (
     <Box sx={{ m: { xs: "12px", sm: "20px" } }}>
       <Header
         title="MANAGE VEHICLES"
-        subtitle={isAdmin ? "Every vehicle in the fleet" : `Vehicles managed by ${user.name}`}
+        subtitle={
+          isAdmin
+            ? "Every vehicle in the fleet"
+            : `Vehicles managed by ${user.name}`
+        }
       />
 
       {/* SUMMARY */}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: "16px", mb: "20px" }}>
-        <StatBox label="Vehicles" value={stats.total} tone="total" {...pick("ALL")} />
-        <StatBox label={DEPLOY_LABELS.yes} value={stats.available} tone="available" {...pick("available")} />
-        <StatBox label={DEPLOY_LABELS.deployed} value={stats.deployed} tone="deployed" {...pick("deployed")} />
-        <StatBox label={DEPLOY_LABELS.no} value={stats.unavailable} tone="unavailable" {...pick("unavailable")} />
+        <StatBox
+          label="Vehicles"
+          value={stats.total}
+          tone="total"
+          {...pick("ALL")}
+        />
+        <StatBox
+          label={DEPLOY_LABELS.yes}
+          value={stats.available}
+          tone="available"
+          {...pick("available")}
+        />
+        <StatBox
+          label={DEPLOY_LABELS.deployed}
+          value={stats.deployed}
+          tone="deployed"
+          {...pick("deployed")}
+        />
+        <StatBox
+          label={DEPLOY_LABELS.no}
+          value={stats.unavailable}
+          tone="unavailable"
+          {...pick("unavailable")}
+        />
         <StatBox label="Blocked" value={stats.blocked} tone="blocked" />
-        <StatBox label="Need maintenance (item N)" value={stats.issues} tone="maintenance" />
+        <StatBox
+          label="Need maintenance (item N)"
+          value={stats.issues}
+          tone="maintenance"
+        />
       </Box>
 
       {/* ACTIONS */}
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center", mb: "12px" }}>
+      <Box
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "12px",
+          alignItems: "center",
+          mb: "12px",
+        }}
+      >
         {isAdmin && (
           <TextField
             select
@@ -300,7 +399,8 @@ const Vehicles = () => {
           >
             <MenuItem value="ALL">Everyone</MenuItem>
             <MenuItem value={UNASSIGNED}>
-              Unassigned ({vehicles.filter((v) => managedBy(v, UNASSIGNED)).length})
+              Unassigned (
+              {vehicles.filter((v) => managedBy(v, UNASSIGNED)).length})
             </MenuItem>
             {users.map((u) => (
               <MenuItem key={u.id} value={u.id}>
@@ -329,7 +429,12 @@ const Vehicles = () => {
             </Box>
           </MenuItem>
         </TextField>
-        <Button variant="contained" color="secondary" startIcon={<AddOutlinedIcon />} onClick={openCreate}>
+        <Button
+          variant="contained"
+          color="secondary"
+          startIcon={<AddOutlinedIcon />}
+          onClick={openCreate}
+        >
           Add vehicle
         </Button>
         <Button
@@ -344,11 +449,18 @@ const Vehicles = () => {
         {isAdmin && (
           <>
             <Tooltip title="More actions">
-              <IconButton aria-label="More actions" onClick={(e) => setMoreAnchor(e.currentTarget)}>
+              <IconButton
+                aria-label="More actions"
+                onClick={(e) => setMoreAnchor(e.currentTarget)}
+              >
                 <MoreHorizIcon />
               </IconButton>
             </Tooltip>
-            <Menu anchorEl={moreAnchor} open={!!moreAnchor} onClose={() => setMoreAnchor(null)}>
+            <Menu
+              anchorEl={moreAnchor}
+              open={!!moreAnchor}
+              onClose={() => setMoreAnchor(null)}
+            >
               <MenuItem
                 onClick={() => {
                   setMoreAnchor(null);
@@ -390,27 +502,33 @@ const Vehicles = () => {
           {error}
         </Alert>
       )}
-      {!loading && vehicles.length === 0 && !error && (
-        isAdmin ? (
+      {!loading &&
+        vehicles.length === 0 &&
+        !error &&
+        (isAdmin ? (
           <Alert severity="info" sx={{ mb: 2 }}>
-            No vehicles yet. Use <strong>Import from Excel</strong> to bring in your whole
-            workbook at once, or <strong>Add vehicle</strong> for one at a time.
+            No vehicles yet. Use <strong>Import from Excel</strong> to bring in
+            your whole workbook at once, or <strong>Add vehicle</strong> for one
+            at a time.
           </Alert>
         ) : (
           <Alert
             severity="info"
             sx={{ mb: 2 }}
             action={
-              <Button color="inherit" size="small" onClick={() => setClaiming(true)}>
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => setClaiming(true)}
+              >
                 Choose my worksheet
               </Button>
             }
           >
-            No vehicles yet. Pick your sheet in the fleet workbook and your vehicles
-            will appear here, or use <strong>Add vehicle</strong>.
+            No vehicles yet. Pick your sheet in the fleet workbook and your
+            vehicles will appear here, or use <strong>Add vehicle</strong>.
           </Alert>
-        )
-      )}
+        ))}
 
       {/* BULK ACTIONS (tick rows in the table) */}
       {view === "table" && selectedIds.length > 0 && (
@@ -426,7 +544,9 @@ const Vehicles = () => {
             backgroundColor: colors.blueAccent[800] ?? colors.primary[400],
           }}
         >
-          <Typography sx={{ fontWeight: 700 }}>{selectedIds.length} selected</Typography>
+          <Typography sx={{ fontWeight: 700 }}>
+            {selectedIds.length} selected
+          </Typography>
           {isAdmin && (
             <>
               <TextField
@@ -471,7 +591,11 @@ const Vehicles = () => {
         </Box>
       )}
       {bulkMessage && (
-        <Alert severity={bulkMessage.severity} sx={{ mb: 2 }} onClose={() => setBulkMessage(null)}>
+        <Alert
+          severity={bulkMessage.severity}
+          sx={{ mb: 2 }}
+          onClose={() => setBulkMessage(null)}
+        >
           {bulkMessage.text}
         </Alert>
       )}
@@ -500,55 +624,73 @@ const Vehicles = () => {
           scrollButtons="auto"
           textColor="secondary"
           indicatorColor="secondary"
-          sx={{ mb: 1, minHeight: 38, "& .MuiTab-root": { minHeight: 38, textTransform: "none", fontWeight: 600, px: 1.5 } }}
+          sx={{
+            mb: 1,
+            minHeight: 38,
+            "& .MuiTab-root": {
+              minHeight: 38,
+              textTransform: "none",
+              fontWeight: 600,
+              px: 1.5,
+            },
+          }}
         >
           <Tab value="ALL" label={`All (${vehicles.length})`} />
           {users
             .filter((u) => vehicles.some((v) => managedBy(v, u.id)))
             .map((u) => (
-              <Tab key={u.id} value={u.id} label={`${u.sheets?.[0] || u.name} (${vehicles.filter((v) => managedBy(v, u.id)).length})`} />
+              <Tab
+                key={u.id}
+                value={u.id}
+                label={`${u.sheets?.[0] || u.name} (${vehicles.filter((v) => managedBy(v, u.id)).length})`}
+              />
             ))}
-          <Tab value={UNASSIGNED} label={`Unassigned (${vehicles.filter((v) => managedBy(v, UNASSIGNED)).length})`} />
+          <Tab
+            value={UNASSIGNED}
+            label={`Unassigned (${vehicles.filter((v) => managedBy(v, UNASSIGNED)).length})`}
+          />
         </Tabs>
       )}
 
       {/* CALENDAR (same vehicles as the table, after the filters) */}
-      {view === "calendar" && <FleetCalendar vehicles={shown} onEditVehicle={openEdit} />}
+      {view === "calendar" && (
+        <FleetCalendar vehicles={shown} onEditVehicle={openEdit} />
+      )}
 
       {/* TABLE */}
       {view === "table" && (
-      <Box
-        sx={{
-          // laptops: as tall as the window, so scrolling down past the stat boxes
-          // and filters shows the table filling the whole screen; phones: 70%
-          height: { xs: "70vh", md: "calc(100vh - 40px)" },
-          minHeight: 360,
-          ...gridSx(colors),
-          "& .MuiDataGrid-row": { cursor: "pointer" },
-          // keep the page arrows clear of the chat button in the corner
-          "& .MuiDataGrid-footerContainer": { pr: { sm: "80px" } },
-        }}
-      >
-        <DataGrid
-          rows={rows}
-          columns={columns}
-          loading={loading}
-          density="compact"
-          showToolbar
-          disableColumnFilter
-          checkboxSelection
-          disableRowSelectionOnClick
-          rowSelectionModel={selection}
-          onRowSelectionModelChange={setSelection}
-          // click a row for everything about the vehicle (not the tick box or the edit / delete buttons)
-          onCellClick={({ field, row }) => {
-            if (field === "__check__" || field === "actions") return;
-            setDetail(row.vehicle);
+        <Box
+          sx={{
+            // laptops: as tall as the window, so scrolling down past the stat boxes
+            // and filters shows the table filling the whole screen; phones: 70%
+            height: { xs: "70vh", md: "calc(100vh - 40px)" },
+            minHeight: 360,
+            ...gridSx(colors),
+            "& .MuiDataGrid-row": { cursor: "pointer" },
+            // keep the page arrows clear of the chat button in the corner
+            "& .MuiDataGrid-footerContainer": { pr: { sm: "80px" } },
           }}
-          initialState={{ pagination: { paginationModel: { pageSize: 50 } } }}
-          pageSizeOptions={[25, 50, 100]}
-        />
-      </Box>
+        >
+          <DataGrid
+            rows={rows}
+            columns={columns}
+            loading={loading}
+            density="compact"
+            showToolbar
+            disableColumnFilter
+            checkboxSelection
+            disableRowSelectionOnClick
+            rowSelectionModel={selection}
+            onRowSelectionModelChange={setSelection}
+            // click a row for everything about the vehicle (not the tick box or the edit / delete buttons)
+            onCellClick={({ field, row }) => {
+              if (field === "__check__" || field === "actions") return;
+              setDetail(row.vehicle);
+            }}
+            initialState={{ pagination: { paginationModel: { pageSize: 50 } } }}
+            pageSizeOptions={[25, 50, 100]}
+          />
+        </Box>
       )}
 
       {detail && (
@@ -563,7 +705,12 @@ const Vehicles = () => {
       )}
       {dialogs}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
-      {clearing && <ClearVehiclesDialog onClose={() => setClearing(false)} onImport={() => setImporting(true)} />}
+      {clearing && (
+        <ClearVehiclesDialog
+          onClose={() => setClearing(false)}
+          onImport={() => setImporting(true)}
+        />
+      )}
       {claiming && <ClaimSheetDialog onClose={() => setClaiming(false)} />}
       <ConfirmDialog
         open={bulkDeleting}
@@ -573,7 +720,10 @@ const Vehicles = () => {
         onConfirm={async () => {
           const { deleted } = await deleteVehicles(selectedIds);
           clearSelection();
-          setBulkMessage({ severity: "success", text: `${deleted} vehicle(s) deleted.` });
+          setBulkMessage({
+            severity: "success",
+            text: `${deleted} vehicle(s) deleted.`,
+          });
         }}
         onClose={() => setBulkDeleting(false)}
       />

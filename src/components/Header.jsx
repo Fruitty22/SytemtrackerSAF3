@@ -18,7 +18,10 @@ const Header = ({ title, subtitle }) => {
       >
         {title}
       </Typography>
-      <Typography variant="h5" sx={{ color: colors.greenAccent[400], fontSize: { xs: 13, sm: 16 } }}>
+      <Typography
+        variant="h5"
+        sx={{ color: colors.greenAccent[400], fontSize: { xs: 13, sm: 16 } }}
+      >
         {subtitle}
       </Typography>
     </Box>
